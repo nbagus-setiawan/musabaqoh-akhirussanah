@@ -44,7 +44,8 @@ import {
   PILIHAN_JUZ_MHQ, 
   getGenderFromKelas,
   MASTER_WALI_KELAS,
-  getMqkMaqroByKelas
+  getMqkMaqroByKelas,
+  getMhnMaqroByKelas
 } from '../../shared/data/competitions';
 import { normalizePhoneLocal08 } from '../../shared/utils/phone';
 import WhatsAppIcon from '../../shared/components/WhatsAppIcon';
@@ -321,6 +322,7 @@ export default function RegistrationForm({ onSubmitSuccess }) {
     });
 
     // MHN (Musabaqoh Hifdzil Nadzom)
+    const currentMhnMaqro = getMhnMaqroByKelas(kelasDiniyah);
     mhnSantri.forEach((nama, idx) => {
       if (nama.trim()) {
         list.push({
@@ -328,9 +330,10 @@ export default function RegistrationForm({ onSubmitSuccess }) {
           cabangLomba: 'MHN',
           namaSantri: nama.trim().toUpperCase(),
           kelasDiniyah: kelasDiniyah,
-          kategoriDetail: kelasDiniyah,
-          detailCabang: 'Individu',
-          label: `Santri ${idx + 1}`
+          kategoriDetail: `${kelasDiniyah} (${currentMhnMaqro.kitab})`,
+          detailCabang: currentMhnMaqro.kitab,
+          label: `Santri ${idx + 1} • ${currentMhnMaqro.kitab}`,
+          catatan: currentMhnMaqro.kitab
         });
       }
     });
@@ -1276,6 +1279,7 @@ export default function RegistrationForm({ onSubmitSuccess }) {
 
   const activeBranchObj = CABANG_LOMBA_LIST.find(c => c.id === activeBranchId) || CABANG_LOMBA_LIST[0];
   const mqkMaqro = useMemo(() => getMqkMaqroByKelas(kelasDiniyah), [kelasDiniyah]);
+  const mhnMaqro = useMemo(() => getMhnMaqroByKelas(kelasDiniyah), [kelasDiniyah]);
 
   if (isRegistrationClosed) {
     return (
@@ -1926,6 +1930,35 @@ export default function RegistrationForm({ onSubmitSuccess }) {
                   Ketentuan tampil: Durasi 8 menit (baca maqro' & murod 3 menit, tanya jawab dewan juri 5 menit).
                 </p>
               </div>
+            ) : activeBranchId === 'mhn' ? (
+              <div className="p-3.5 bg-emerald-50/80 border border-emerald-200/90 rounded-2xl space-y-2 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center space-x-1.5 min-w-0">
+                    <BookOpen className="w-3.5 h-3.5 text-[#075B45] shrink-0" />
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#075B45] bg-white border border-emerald-200 px-2.5 py-0.5 rounded-full shadow-2xs truncate">
+                      Maqro' Resmi MHN • {kelasDiniyah || 'Kelas Diniyah'}
+                    </span>
+                  </div>
+                  <span className="text-[10px] font-bold text-emerald-800/80 shrink-0">Maks. 3 Santri</span>
+                </div>
+                <div className="bg-white p-2.5 rounded-xl border border-emerald-150 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-slate-800 shadow-2xs">
+                  <div>
+                    <span className="text-[9.5px] font-bold text-slate-400 block uppercase tracking-wider">Kitab / Fan Nadzom:</span>
+                    <strong className="text-xs sm:text-sm font-black text-[#075B45]">
+                      {mhnMaqro.kitab}
+                    </strong>
+                  </div>
+                  <div className="sm:text-right">
+                    <span className="text-[9.5px] font-bold text-slate-400 block uppercase tracking-wider">Batasan Materi Hafalan:</span>
+                    <span className="text-xs font-bold text-slate-900 bg-emerald-50/70 border border-emerald-100 px-2 py-0.5 rounded-lg inline-block">
+                      {mhnMaqro.bab}
+                    </span>
+                  </div>
+                </div>
+                <p className="text-[10.5px] text-emerald-900/80 leading-relaxed font-medium pl-0.5">
+                  Ketentuan tampil: Durasi 8 menit (baca nadzom & murod 3 menit, tanya jawab dewan juri 5 menit).
+                </p>
+              </div>
             ) : (
               <div className="p-3 bg-emerald-50/70 border border-emerald-200/80 rounded-2xl flex items-start space-x-2 text-xs text-slate-700">
                 <Info className="w-4 h-4 text-[#075B45] shrink-0 mt-0.5" />
@@ -1983,7 +2016,7 @@ export default function RegistrationForm({ onSubmitSuccess }) {
                       </label>
                       <input
                         type="text"
-                        placeholder={`Ketik nama lengkap santri ${idx + 1}...`}
+                        placeholder={`Ketik nama lengkap santri ${idx + 1} (${mhnMaqro.kitab})...`}
                         value={mhnSantri[idx]}
                         onChange={(e) => {
                           const val = e.target.value.toUpperCase();

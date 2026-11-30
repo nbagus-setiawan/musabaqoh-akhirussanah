@@ -365,3 +365,51 @@ export const getMqkMaqroByKelas = (kelasStr = '') => {
     bab: 'Materi Fan Fiqih Sesuai Kelas Diniyah'
   };
 };
+
+
+/**
+ * Mendapatkan Maqro' / Materi Resmi Lomba MHN Berdasarkan Kelas Diniyah
+ */
+export const getMhnMaqroByKelas = (kelasStr = '') => {
+  const k = String(kelasStr || '').toLowerCase();
+  if (k.includes('sifir')) {
+    return {
+      kitab: 'Nadzom Aqidatul Awam',
+      bab: 'Bait Awal s.d. Bait ke-25'
+    };
+  }
+  if (k.includes('matan jurumiyah')) {
+    return {
+      kitab: "Qowa'idush Shorof",
+      bab: 'Tashrif Tsulatsi Mujarrad'
+    };
+  }
+  if (k.includes('jurumiyah')) {
+    return {
+      kitab: 'Matan Jurumiyah',
+      bab: 'Bab Awal s.d. Akhir'
+    };
+  }
+  if (k.includes('imrithi') || k.includes('imriti') || k.includes('mrithi')) {
+    return {
+      kitab: 'Nadzom Imrithi',
+      bab: "Bait Awal s.d. Bab Mubtada'"
+    };
+  }
+  if (k.includes('alfiyah awwal') || k.includes('alfiyah 1') || k.includes('alfiyah i')) {
+    return {
+      kitab: 'Nadzom Alfiyah Ibnu Malik',
+      bab: 'Bait Awal s.d. Bab Inna'
+    };
+  }
+  if (k.includes('alfiyah tsani') || k.includes('alfiyah 2') || k.includes('alfiyah ii')) {
+    return {
+      kitab: 'Nadzom Alfiyah Ibnu Malik',
+      bab: "Bab La Linafyil Jinsi s.d. Bab Af'alut Tafdhil"
+    };
+  }
+  return {
+    kitab: 'Kitab Nadzom Sesuai Kelas',
+    bab: 'Materi Hafalan Fan Terkait'
+  };
+};
