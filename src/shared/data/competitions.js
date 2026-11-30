@@ -375,7 +375,7 @@ export const getMhnMaqroByKelas = (kelasStr = '') => {
   if (k.includes('sifir')) {
     return {
       kitab: 'Nadzom Aqidatul Awam',
-      bab: 'Bait Awal s.d. Bait ke-25'
+      bab: 'Bait Awal s.d. 25 Nadzom'
     };
   }
   if (k.includes('matan jurumiyah')) {

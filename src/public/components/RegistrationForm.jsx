@@ -314,9 +314,9 @@ export default function RegistrationForm({ onSubmitSuccess }) {
           namaSantri: nama.trim().toUpperCase(),
           kelasDiniyah: kelasDiniyah,
           kategoriDetail: `${kelasDiniyah} (${currentMqkMaqro.kitab})`,
-          detailCabang: currentMqkMaqro.kitab,
+          detailCabang: `${currentMqkMaqro.kitab}\nMaqro': ${currentMqkMaqro.bab}`,
           label: `Santri ${idx + 1} • ${currentMqkMaqro.kitab}`,
-          catatan: currentMqkMaqro.kitab
+          catatan: `${currentMqkMaqro.kitab}\nMaqro': ${currentMqkMaqro.bab}`
         });
       }
     });
@@ -331,9 +331,9 @@ export default function RegistrationForm({ onSubmitSuccess }) {
           namaSantri: nama.trim().toUpperCase(),
           kelasDiniyah: kelasDiniyah,
           kategoriDetail: `${kelasDiniyah} (${currentMhnMaqro.kitab})`,
-          detailCabang: currentMhnMaqro.kitab,
+          detailCabang: `${currentMhnMaqro.kitab}\nMaqro': ${currentMhnMaqro.bab}`,
           label: `Santri ${idx + 1} • ${currentMhnMaqro.kitab}`,
-          catatan: currentMhnMaqro.kitab
+          catatan: `${currentMhnMaqro.kitab}\nMaqro': ${currentMhnMaqro.bab}`
         });
       }
     });

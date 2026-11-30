@@ -18,6 +18,7 @@ import SuccessTicket from '../public/components/SuccessTicket';
 import WhatsAppIcon from '../shared/components/WhatsAppIcon';
 import { drawOfficialKop } from '../shared/utils/pdfKop';
 import { normalizePhoneLocal08 } from '../shared/utils/phone';
+import { getMqkMaqroByKelas, getMhnMaqroByKelas } from '../shared/data/competitions';
 
 export default function BuktiPendaftaranPage() {
   const location = useLocation();
@@ -105,10 +106,11 @@ export default function BuktiPendaftaranPage() {
     return val;
   };
 
-  // Format Keterangan Singkat Tanpa Bertele-tele
-  const formatKeterangan = (raw = '', cabang = '') => {
+  // Format Keterangan Singkat & Lengkap dengan Maqro' Resmi
+  const formatKeterangan = (raw = '', cabang = '', kelas = '') => {
     const str = String(raw || '').trim();
-    if (!str || str === '-') return '-';
+    const c = String(cabang || '').toLowerCase();
+    const currentKelas = String(kelas || meta.kelasDiniyah || '').toLowerCase();
 
     // 1. Duet (MC / Pidato)
     if (/duet/i.test(str)) {
@@ -118,7 +120,7 @@ export default function BuktiPendaftaranPage() {
     }
 
     // 2. Perorangan Bahasa (MC / Pidato)
-    if (/perorangan/i.test(str) || (/bahasa\s*([a-z]+)/i.test(str) && /pidato|mc/i.test(cabang))) {
+    if (/perorangan/i.test(str) || (/bahasa\s*([a-z]+)/i.test(str) && /pidato|mc/i.test(c))) {
       const bMatch = str.match(/bahasa\s*([a-z]+)/i);
       if (bMatch) {
         return `Bahasa ${bMatch[1].charAt(0).toUpperCase() + bMatch[1].slice(1).toLowerCase()}`;
@@ -132,7 +134,7 @@ export default function BuktiPendaftaranPage() {
     }
 
     // 4. Kreasi Nadzom
-    if (/kreasi/i.test(cabang) || /kreasi/i.test(str)) {
+    if (/kreasi/i.test(c) || /kreasi/i.test(str)) {
       const aggMatch = str.match(/(\d+)\s*anggota/i);
       return aggMatch ? `${aggMatch[1]} Anggota` : 'Kreasi Nadzom';
     }
@@ -143,6 +145,35 @@ export default function BuktiPendaftaranPage() {
       return `${juzMatch[1]} Juz`;
     }
 
+    // 6. MQK (Musabaqoh Qiro'atil Kutub)
+    if (c === 'mqk' || /qiro|kutub/i.test(c)) {
+      const mqkInfo = getMqkMaqroByKelas(currentKelas);
+      const kitabName = mqkInfo.kitab || str || 'Kitab Fiqih';
+      const babName = mqkInfo.bab || '';
+      if (babName) {
+        if (str.toLowerCase().includes(babName.toLowerCase())) {
+          return str;
+        }
+        return `${kitabName}\nMaqro': ${babName}`;
+      }
+      return kitabName;
+    }
+
+    // 7. MHN (Musabaqoh Hifdzil Nadzom)
+    if (c === 'mhn' || /hifdz|nadz|nadhom/i.test(c)) {
+      const mhnInfo = getMhnMaqroByKelas(currentKelas);
+      const kitabName = mhnInfo.kitab || str || 'Kitab Nadzom';
+      const babName = mhnInfo.bab || '';
+      if (babName) {
+        if (str.toLowerCase().includes(babName.toLowerCase())) {
+          return str;
+        }
+        return `${kitabName}\nMaqro': ${babName}`;
+      }
+      return kitabName;
+    }
+
+    if (!str || str === '-') return '-';
     return str;
   };
 
@@ -154,6 +185,7 @@ export default function BuktiPendaftaranPage() {
     entries.forEach(item => {
       const c = String(item.Cabang_Lomba || '').toLowerCase();
       const cat = String(item.Catatan || item.kategoriDetail || item.detailCabang || '');
+      const itemKelas = item.Kelas_Diniyah || item.Kelas_Kategori || item.Kelas || meta.kelasDiniyah || '';
       const isDuet = /duet/i.test(cat);
       const isSyarhil = /syarhil/i.test(c);
       const isCcm = /ccm|cerdas\s*cermat/i.test(c);
@@ -168,7 +200,7 @@ export default function BuktiPendaftaranPage() {
             isGroup: true,
             type: 'duet',
             Cabang_Lomba: item.Cabang_Lomba,
-            keterangan: formatKeterangan(cat, item.Cabang_Lomba),
+            keterangan: formatKeterangan(cat, item.Cabang_Lomba, itemKelas),
             members: []
           });
         }
@@ -194,7 +226,7 @@ export default function BuktiPendaftaranPage() {
             isGroup: true,
             type: 'kreasi',
             Cabang_Lomba: item.Cabang_Lomba,
-            keterangan: formatKeterangan(cat, item.Cabang_Lomba),
+            keterangan: formatKeterangan(cat, item.Cabang_Lomba, itemKelas),
             members: []
           });
         }
@@ -205,7 +237,7 @@ export default function BuktiPendaftaranPage() {
           ID_Pendaftaran: item.ID_Pendaftaran || '-',
           Nama_Lengkap: item.Nama_Lengkap || '-',
           Cabang_Lomba: item.Cabang_Lomba || '-',
-          keterangan: formatKeterangan(cat, item.Cabang_Lomba)
+          keterangan: formatKeterangan(cat, item.Cabang_Lomba, itemKelas)
         });
       }
     });
@@ -330,14 +362,14 @@ export default function BuktiPendaftaranPage() {
           lineWidth: 0.35
         },
         columnStyles: {
-          0: { halign: 'center', cellWidth: 12, fontStyle: 'normal' },
-          1: { halign: 'center', cellWidth: 26, fontStyle: 'bold' },
-          2: { halign: 'left', cellWidth: 62, fontStyle: 'bold' },
-          3: { halign: 'left', cellWidth: 48, fontStyle: 'normal' },
-          4: { halign: 'left', cellWidth: 33, fontStyle: 'normal' }
+          0: { halign: 'center', cellWidth: 10, fontStyle: 'normal' },
+          1: { halign: 'center', cellWidth: 24, fontStyle: 'bold' },
+          2: { halign: 'left', cellWidth: 54, fontStyle: 'bold' },
+          3: { halign: 'left', cellWidth: 38, fontStyle: 'normal' },
+          4: { halign: 'left', cellWidth: 55, fontStyle: 'normal' }
         },
         bodyStyles: {
-          fontSize: 9,
+          fontSize: 8.5,
           textColor: [0, 0, 0],
           valign: 'middle',
           minCellHeight: 7,
@@ -609,7 +641,7 @@ export default function BuktiPendaftaranPage() {
                                 {item.ID_Pendaftaran}
                               </span>
                               {item.keterangan && item.keterangan !== '-' && (
-                                <span className="font-semibold text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded">
+                                <span className="font-semibold text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded whitespace-pre-line">
                                   {item.keterangan}
                                 </span>
                               )}
@@ -626,11 +658,11 @@ export default function BuktiPendaftaranPage() {
                     <div className="px-3.5 py-2.5 text-xs hover:bg-slate-50 hidden sm:grid grid-cols-12 gap-2 items-center">
                       <span className="col-span-1 font-bold text-slate-400">{idx + 1}</span>
                       <span className="col-span-2 font-mono font-bold text-emerald-800 text-[11px] truncate">{item.ID_Pendaftaran}</span>
-                      <div className="col-span-5 min-w-0 pr-1">
+                      <div className="col-span-4 min-w-0 pr-1">
                         <p className="font-black text-slate-900 whitespace-pre-line leading-relaxed">{item.Nama_Lengkap}</p>
                       </div>
                       <span className="col-span-2 font-bold text-slate-700">{item.Cabang_Lomba}</span>
-                      <span className="col-span-2 text-right font-semibold text-slate-600 text-[11px]">{item.keterangan || '-'}</span>
+                      <span className="col-span-3 text-right font-semibold text-slate-600 text-[11px] whitespace-pre-line leading-snug">{item.keterangan || '-'}</span>
                     </div>
                   </React.Fragment>
                 ))}
