@@ -317,3 +317,51 @@ export const DAFTAR_TATA_TERTIB_RESMI = [
     fileName: 'tatib-mhq-2026.pdf'
   }
 ];
+
+
+/**
+ * Mendapatkan Maqro' / Materi Resmi Lomba MQK Berdasarkan Kelas Diniyah
+ */
+export const getMqkMaqroByKelas = (kelasStr = '') => {
+  const k = String(kelasStr || '').toLowerCase();
+  if (k.includes('sifir')) {
+    return {
+      kitab: 'Kitab Safinatun Najah',
+      bab: "Bab Awal s.d. Sholat Jama'ah"
+    };
+  }
+  if (k.includes('matan jurumiyah')) {
+    return {
+      kitab: 'Kitab Sullamul Munajat',
+      bab: 'Bab Awal s.d. Arkanush Sholat'
+    };
+  }
+  if (k.includes('jurumiyah')) {
+    return {
+      kitab: 'Kitab Matan Taqrib',
+      bab: "Bab Awal s.d. Sholat Jama'ah"
+    };
+  }
+  if (k.includes('imrithi') || k.includes('imriti') || k.includes('mrithi')) {
+    return {
+      kitab: 'Kitab Fathul Qorib',
+      bab: 'Bab Kitabush Sholat s.d. Jenazah'
+    };
+  }
+  if (k.includes('alfiyah awwal') || k.includes('alfiyah 1') || k.includes('alfiyah i')) {
+    return {
+      kitab: 'Kitab Fathul Qorib',
+      bab: 'Bab Zakat s.d. Syirkah'
+    };
+  }
+  if (k.includes('alfiyah tsani') || k.includes('alfiyah 2') || k.includes('alfiyah ii')) {
+    return {
+      kitab: "Kitab Fathul Mu'in",
+      bab: 'Bab Awal s.d. Adzan dan Iqomah'
+    };
+  }
+  return {
+    kitab: 'Kitab Kuning Fiqih',
+    bab: 'Materi Fan Fiqih Sesuai Kelas Diniyah'
+  };
+};
