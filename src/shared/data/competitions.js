@@ -339,7 +339,7 @@ export const getMqkMaqroByKelas = (kelasStr = '') => {
   if (k.includes('jurumiyah')) {
     return {
       kitab: 'Kitab Matan Taqrib',
-      bab: "Bab Awal s.d. Sholat Jama'ah"
+      bab: "Bab Awal s.d. Arkanush Sholat"
     };
   }
   if (k.includes('imrithi') || k.includes('imriti') || k.includes('mrithi')) {
