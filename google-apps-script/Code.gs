@@ -620,6 +620,7 @@ function undiNomorUrutOtomatis(optStartNumber, optCategory, optDigits) {
   const colIndexKelas = headers.findIndex(h => /kelas/i.test(h));
   const colIndexDetail = headers.findIndex(h => /detail/i.test(h));
   const colIndexCatatan = headers.findIndex(h => /catatan/i.test(h));
+  const colIndexTimestamp = headers.findIndex(h => /timestamp/i.test(h));
   const colIndexNoUrut = headers.findIndex(h => /(nomor_urut|no_urut|nomor_undian|undian)/i.test(h));
   const colIndexNama = headers.findIndex(h => /(nama_santri|nama_lengkap|nama)/i.test(h));
   const colIndexStatus = headers.findIndex(h => /status/i.test(h));
@@ -632,6 +633,7 @@ function undiNomorUrutOtomatis(optStartNumber, optCategory, optDigits) {
   const cabangBeregu = ["syarhil", "ccm", "cerdas cermat", "kreasi nadzom", "nadzom"];
   const units = [];
   const teamMap = {};
+  const openDuet = {};
   const preservedUsedNumbers = {};
 
   for (let i = 1; i < rows.length; i++) {
@@ -678,6 +680,22 @@ function undiNomorUrutOtomatis(optStartNumber, optCategory, optDigits) {
         units.push({
           type: 'team',
           key: teamKey,
+          cabang: cabang,
+          rows: [rowIndex]
+        });
+      }
+    } else if (/duet/i.test(catatan)) {
+      // Duet = 2 santri satu tim: berbagi satu nomor peserta (kiriman 1x bisa memuat banyak duet)
+      const tsVal = colIndexTimestamp !== -1 ? String(row[colIndexTimestamp] || '').trim() : '';
+      const duetKey = ['duet', cabang, kelas, catatan, tsVal].join('___').toLowerCase();
+      const openIdx = openDuet[duetKey];
+      if (openIdx !== undefined && units[openIdx].rows.length < 2) {
+        units[openIdx].rows.push(rowIndex);
+      } else {
+        openDuet[duetKey] = units.length;
+        units.push({
+          type: 'duet',
+          key: duetKey + '_' + rowIndex,
           cabang: cabang,
           rows: [rowIndex]
         });

@@ -791,6 +791,7 @@ export default function AdminSantri({
           // ==========================================
           const processedEntries = [];
           const duetMap = new Map();
+          const duetSeqMap = new Map();
 
           itemsInGroup.forEach(it => {
             const isDuet = /duet/i.test(it.Catatan || it.kategoriDetail || it.detailCabang || '');
@@ -799,7 +800,15 @@ export default function AdminSantri({
               const kelas = (it.Kelas_Kategori || it.Kelas_Diniyah || it.Tingkat || '-').trim();
               const bahasaMatch = (it.Catatan || it.kategoriDetail || it.detailCabang || '').match(/bahasa\s*[a-z]+/i);
               const bahasaKey = bahasaMatch ? bahasaMatch[0].toLowerCase() : '';
-              const duetKey = `${kelas}___${bahasaKey}___${it.Timestamp || 'duet'}`;
+              const duetBaseKey = `${kelas}___${bahasaKey}___${it.Timestamp || 'duet'}`;
+              // 1 duet = 2 santri: bila sudah penuh, mulai duet baru (kiriman 1x bisa memuat banyak duet)
+              let duetSeq = duetSeqMap.get(duetBaseKey) || 0;
+              let duetKey = `${duetBaseKey}___${duetSeq}`;
+              if (duetMap.has(duetKey) && duetMap.get(duetKey).members.length >= 2) {
+                duetSeq += 1;
+                duetSeqMap.set(duetBaseKey, duetSeq);
+                duetKey = `${duetBaseKey}___${duetSeq}`;
+              }
 
               if (!duetMap.has(duetKey)) {
                 duetMap.set(duetKey, {
