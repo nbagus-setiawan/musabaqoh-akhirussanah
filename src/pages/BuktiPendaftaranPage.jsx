@@ -27,7 +27,7 @@ export default function BuktiPendaftaranPage() {
   let batchResult = location.state?.batchResult;
   let ticket = location.state?.ticket;
 
-  if (!batchResult) {
+  if (!batchResult && !location.state?.ticket) {
     try {
       const storedBatch = sessionStorage.getItem('alfalah_latest_batch');
       if (storedBatch) {

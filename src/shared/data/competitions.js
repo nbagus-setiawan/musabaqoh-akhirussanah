@@ -413,3 +413,33 @@ export const getMhnMaqroByKelas = (kelasStr = '') => {
     bab: 'Materi Hafalan Fan Terkait'
   };
 };
+
+/**
+ * Mencocokkan dua nama cabang lomba secara toleran terhadap spasi garis miring & keterangan dalam kurung
+ */
+export const isSameCabang = (cabangA = '', cabangB = '') => {
+  const norm = (s) =>
+    String(s || '')
+      .toLowerCase()
+      .replace(/\s*\/\s*/g, '/')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+  const a = norm(cabangA);
+  const b = norm(cabangB);
+  if (!a || !b) return false;
+  if (a === b || a.includes(b) || b.includes(a)) return true;
+
+  const matchedA = CABANG_LOMBA_LIST.find(c => {
+    const cn = norm(c.name);
+    const cf = norm(c.fullName);
+    return a === cn || a === cf || a.startsWith(`${cn} (`) || a.startsWith(`${cn} -`) || (c.id === 'kaligrafi' && (a.includes('kaligrafi') || a.includes('khot')));
+  });
+  const matchedB = CABANG_LOMBA_LIST.find(c => {
+    const cn = norm(c.name);
+    const cf = norm(c.fullName);
+    return b === cn || b === cf || b.startsWith(`${cn} (`) || b.startsWith(`${cn} -`) || (c.id === 'kaligrafi' && (b.includes('kaligrafi') || b.includes('khot')));
+  });
+
+  return Boolean(matchedA && matchedB && matchedA.id === matchedB.id);
+};

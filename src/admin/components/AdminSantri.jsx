@@ -37,7 +37,7 @@ import {
   getSubKelasByTingkat,
   isSantriPutri
 } from '../../shared/services/api';
-import { CABANG_LOMBA_LIST } from '../../shared/data/competitions';
+import { CABANG_LOMBA_LIST, isSameCabang } from '../../shared/data/competitions';
 import WhatsAppIcon from '../../shared/components/WhatsAppIcon';
 import { drawOfficialKop } from '../../shared/utils/pdfKop';
 import { buildWaUrl, normalizePhoneLocal08 } from '../../shared/utils/phone';
@@ -612,10 +612,8 @@ export default function AdminSantri({
       }
 
       if (selectedCabang && selectedCabang !== 'ALL') {
-        const cLower = selectedCabang.toLowerCase();
         targetSantri = targetSantri.filter(item =>
-          (item.Cabang_Lomba || '').toLowerCase().includes(cLower) ||
-          cLower.includes((item.Cabang_Lomba || '').toLowerCase())
+          isSameCabang(item.Cabang_Lomba, selectedCabang)
         );
       }
 
@@ -698,15 +696,17 @@ export default function AdminSantri({
             const kelas = (it.Kelas_Kategori || it.Kelas_Diniyah || it.Tingkat || '-').trim();
             const reguMatch = (it.Catatan || it.detailCabang || it.kategoriDetail || it.label || '').match(/regu\s*\d+/i);
             const reguTag = reguMatch ? reguMatch[0].toLowerCase() : '';
+            const isKreasi = /kreasi/i.test(it.Cabang_Lomba || '');
 
             let teamKey;
             if (noUrut && noUrut !== '-') {
               teamKey = `${kelas}___no_${noUrut}`;
             } else if (reguTag) {
               teamKey = `${kelas}___${reguTag}`;
+            } else if (isKreasi) {
+              teamKey = `${kelas}___kreasi`;
             } else {
-              const idPrefix = (it.ID_Pendaftaran || '').split('-').slice(0, 3).join('-');
-              teamKey = `${kelas}___${idPrefix || it.Timestamp || 'regu'}`;
+              teamKey = `${kelas}___${it.Timestamp || 'regu'}`;
             }
 
             if (!teamMap.has(teamKey)) {
@@ -768,10 +768,7 @@ export default function AdminSantri({
               const kelas = (it.Kelas_Kategori || it.Kelas_Diniyah || it.Tingkat || '-').trim();
               const bahasaMatch = (it.Catatan || it.kategoriDetail || it.detailCabang || '').match(/bahasa\s*[a-z]+/i);
               const bahasaKey = bahasaMatch ? bahasaMatch[0].toLowerCase() : '';
-              const idPrefix = (it.ID_Pendaftaran || '').split('-').slice(0, 3).join('-');
-              const duetKey = noUrut && noUrut !== '-' 
-                ? `${kelas}___${bahasaKey}___no_${noUrut}` 
-                : `${kelas}___${bahasaKey}___${idPrefix || it.Timestamp || 'duet'}`;
+              const duetKey = `${kelas}___${bahasaKey}___${it.Timestamp || 'duet'}`;
 
               if (!duetMap.has(duetKey)) {
                 duetMap.set(duetKey, {
@@ -1090,11 +1087,7 @@ export default function AdminSantri({
       );
     }
     if (downloadCabang !== 'ALL') {
-      const cLower = downloadCabang.toLowerCase();
-      pool = pool.filter(item =>
-        (item.Cabang_Lomba || '').toLowerCase().includes(cLower) ||
-        cLower.includes((item.Cabang_Lomba || '').toLowerCase())
-      );
+      pool = pool.filter(item => isSameCabang(item.Cabang_Lomba, downloadCabang));
     }
 
     const countsMap = {};
@@ -1121,11 +1114,7 @@ export default function AdminSantri({
       );
     }
     if (downloadCabang !== 'ALL') {
-      const cLower = downloadCabang.toLowerCase();
-      filtered = filtered.filter(item =>
-        (item.Cabang_Lomba || '').toLowerCase().includes(cLower) ||
-        cLower.includes((item.Cabang_Lomba || '').toLowerCase())
-      );
+      filtered = filtered.filter(item => isSameCabang(item.Cabang_Lomba, downloadCabang));
     }
     if (downloadWali !== 'ALL') {
       const wLower = downloadWali.toLowerCase();
@@ -2198,6 +2187,9 @@ export default function AdminSantri({
                     onChange={(e) => setEditForm(prev => ({ ...prev, Cabang_Lomba: e.target.value }))}
                     className="w-full px-3 py-2.5 rounded-xl border border-slate-200 font-medium text-slate-800 focus:border-emerald-700 outline-none bg-white cursor-pointer"
                   >
+                    {editForm.Cabang_Lomba && !CABANG_LOMBA_LIST.some(c => c.name === editForm.Cabang_Lomba) && (
+                      <option value={editForm.Cabang_Lomba}>{editForm.Cabang_Lomba}</option>
+                    )}
                     {CABANG_LOMBA_LIST.map(c => (
                       <option key={c.id} value={c.name}>{c.name}</option>
                     ))}

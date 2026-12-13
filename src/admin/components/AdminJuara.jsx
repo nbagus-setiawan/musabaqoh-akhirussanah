@@ -28,7 +28,8 @@ import {
   CABANG_LOMBA_LIST, 
   TINGKAT_LIST, 
   SKEMA_POIN_JUARA,
-  getGenderFromKelas 
+  getGenderFromKelas,
+  isSameCabang
 } from '../../shared/data/competitions';
 import { 
   getJuaraList, 
@@ -297,7 +298,7 @@ export default function AdminJuara({ registrations = [], onRefresh }) {
   const eligiblePeserta = useMemo(() => {
     if (!selectedCabangName || !selectedTingkat) return [];
     return registrations.filter(r => {
-      const matchCabang = r.Cabang_Lomba === selectedCabangName || (r.Cabang_Lomba && r.Cabang_Lomba.includes(selectedCabangName));
+      const matchCabang = isSameCabang(r.Cabang_Lomba, selectedCabangName);
       const matchTingkat = (r.Tingkat || '').toLowerCase().includes(selectedTingkat.toLowerCase());
       return matchCabang && matchTingkat;
     });

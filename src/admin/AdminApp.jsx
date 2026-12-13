@@ -185,7 +185,7 @@ export default function AdminApp() {
           {activeView === 'dashboard' && (
             <AdminDashboard
               registrations={registrations}
-              onRefresh={loadData}
+              onRefresh={() => loadData(true)}
               setActiveView={setActiveView}
               setSearchTerm={setSearchTerm}
             />
@@ -195,7 +195,7 @@ export default function AdminApp() {
           {activeView === 'santri' && (
             <AdminSantri
               registrations={registrations}
-              onRefresh={loadData}
+              onRefresh={() => loadData(true)}
               searchTerm={searchTerm}
               setSearchTerm={setSearchTerm}
             />
@@ -205,7 +205,7 @@ export default function AdminApp() {
           {activeView === 'guru' && (
             <AdminGuru
               registrations={registrations}
-              onRefresh={loadData}
+              onRefresh={() => loadData(true)}
               setActiveView={setActiveView}
               setSearchTerm={setSearchTerm}
             />
@@ -215,7 +215,7 @@ export default function AdminApp() {
           {activeView === 'tingkat_kelas' && (
             <AdminTingkatKelas
               registrations={registrations}
-              onRefresh={loadData}
+              onRefresh={() => loadData(true)}
             />
           )}
 
@@ -224,14 +224,14 @@ export default function AdminApp() {
             <AdminPencatatan
               activeSubMenu={activeView === 'pencatatan_kebutuhan' ? 'kebutuhan' : 'pengeluaran'}
               setActiveView={setActiveView}
-              onRefresh={loadData}
+              onRefresh={() => loadData(true)}
             />
           )}
 
           {/* 6. VIEW: PENGATURAN (PENGATURAN SHEET) */}
           {activeView === 'pengaturan' && (
             <AdminPengaturan
-              onRefresh={loadData}
+              onRefresh={() => loadData(true)}
             />
           )}
 
