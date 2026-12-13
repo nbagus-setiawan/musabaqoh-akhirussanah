@@ -711,6 +711,7 @@ export default function AdminSantri({
       sortedGroupKeys.forEach(groupKey => {
         const itemsInGroup = groupMap.get(groupKey) || [];
         if (itemsInGroup.length === 0) return;
+        const groupStartLen = finalOrderedEntries.length;
 
         const sampleCabang = itemsInGroup[0].Cabang_Lomba || '';
         const isRegu = isBereguCabang(sampleCabang);
@@ -854,6 +855,11 @@ export default function AdminSantri({
             if (i < putraList.length) finalOrderedEntries.push(putraList[i]);
           }
         }
+
+        // Tandai grup (cabang + tingkat) agar PDF bisa memberi judul bagian
+        for (let gi = groupStartLen; gi < finalOrderedEntries.length; gi++) {
+          finalOrderedEntries[gi].__group = groupKey;
+        }
       });
 
       // SweetAlert2 Loading
@@ -874,37 +880,67 @@ export default function AdminSantri({
 
       const leftMargin = 14.5;
       const rightMargin = 14.5;
+      const rightEdge = 210 - rightMargin;
+      const emerald = [7, 91, 69];
+      const emeraldDark = [5, 71, 54];
+      const textDark = [30, 41, 59];
+      const textMuted = [100, 116, 139];
+      const todayStr = new Date().toLocaleDateString('id-ID', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
+      });
+
       // 1. KOP Surat Resmi Bersama (100% Identik via drawOfficialKop)
       await drawOfficialKop(doc, leftMargin, rightMargin);
 
-      // 4. Judul Dokumen & Keterangan Tingkat & Cabang (Center x = 105 mm)
+      // 2. Judul Dokumen
       doc.setFont('helvetica', 'bold');
-      doc.setFontSize(11);
-      doc.text('DAFTAR PESERTA MUSABAQOH AKHIRUSSANAH 1447 H / 2026 M', 105, 48.5, { align: 'center' });
+      doc.setFontSize(12.5);
+      doc.setTextColor(...emeraldDark);
+      doc.text('DAFTAR PESERTA MUSABAQOH AKHIRUSSANAH', 105, 49.5, { align: 'center' });
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9.5);
+      doc.setTextColor(...textMuted);
+      doc.text('Tahun 1447 H / 2026 M', 105, 54.5, { align: 'center' });
 
-      // Format nama tingkat: tanpa pengulangan kata 'Tingkat' (satu penulisan saja)
-      const namaTingkatLabel = (!selectedTingkat || selectedTingkat === 'ALL')
-        ? 'SEMUA' 
-        : selectedTingkat.replace(/tingkat\s*/gi, '').trim().toUpperCase();
+      // 3. Kotak Ringkasan Filter (Tingkat, Cabang, Wali Kelas, Jumlah, Tanggal Cetak)
+      const tingkatText = (!selectedTingkat || selectedTingkat === 'ALL')
+        ? 'Semua Tingkat'
+        : selectedTingkat.replace(/tingkat\s*/gi, '').trim();
+      const cabangText = (!selectedCabang || selectedCabang === 'ALL') ? 'Semua Cabang' : selectedCabang;
+      const waliText = (!selectedWali || selectedWali === 'ALL') ? 'Semua Wali Kelas' : selectedWali;
+      const totalSantri = targetSantri.length;
+      const totalUnit = finalOrderedEntries.length;
+      const jumlahText = totalUnit !== totalSantri
+        ? `${totalSantri} santri (${totalUnit} nomor peserta)`
+        : `${totalSantri} santri`;
 
-      // Format nama cabang: jika ALL tampilkan SEMUA CABANG atau nama cabang lomba
-      const namaCabangLabel = (!selectedCabang || selectedCabang === 'ALL')
-        ? 'SEMUA CABANG'
-        : selectedCabang.toUpperCase();
+      const boxY = 58;
+      doc.setFillColor(244, 250, 247);
+      doc.setDrawColor(167, 213, 192);
+      doc.setLineWidth(0.3);
+      doc.roundedRect(leftMargin, boxY, rightEdge - leftMargin, 16, 1.5, 1.5, 'FD');
 
-      const subtitleParts = [`TINGKAT : ${namaTingkatLabel}`, `CABANG : ${namaCabangLabel}`];
-      if (selectedWali && selectedWali !== 'ALL') {
-        subtitleParts.push(`WALI KELAS : ${selectedWali.toUpperCase()}`);
-      }
-      const subtitleText = subtitleParts.join(' | ');
-      doc.setFontSize(10);
-      if (doc.getTextWidth(subtitleText) > 170) {
-        doc.setFontSize(8);
-      }
-      doc.text(subtitleText, 105, 54.0, { align: 'center' });
+      const drawInfo = (label, value, x, y, maxWidth) => {
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(8.5);
+        doc.setTextColor(...textMuted);
+        doc.text(label, x, y);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(9);
+        doc.setTextColor(...textDark);
+        const lines = doc.splitTextToSize(String(value), maxWidth);
+        doc.text(lines[0] + (lines.length > 1 ? '...' : ''), x + 24, y);
+      };
+      const colRight = leftMargin + 92;
+      drawInfo('Tingkat', tingkatText, leftMargin + 4, boxY + 6, 62);
+      drawInfo('Cabang Lomba', cabangText, leftMargin + 4, boxY + 12, 62);
+      drawInfo('Wali Kelas', waliText, colRight, boxY + 6, 62);
+      drawInfo('Jumlah Peserta', jumlahText, colRight, boxY + 12, 62);
 
-      // 5. Tabel Peserta (Beregu: 1 Baris per Tim, 1 Nomor Peserta & 1 Kelas, Anggota Bernomor Rapi)
-      const tableRows = finalOrderedEntries.map((entry, idx) => {
+      // 4. Tabel Peserta (1 baris per tim/duet; judul bagian per cabang & tingkat)
+      const buildRow = (entry, no) => {
         if (entry.isRegu) {
           const memberListText = entry.members.map((m, mIdx) => {
             const cleanName = (m.Nama_Lengkap || '').trim();
@@ -924,7 +960,7 @@ export default function AdminSantri({
           }).join('\n');
 
           return [
-            String(idx + 1),
+            String(no),
             entry.Nomor_Urut ? String(entry.Nomor_Urut) : '-',
             entry.Kelas || '-',
             memberListText || '-'
@@ -932,65 +968,98 @@ export default function AdminSantri({
         }
 
         return [
-          String(idx + 1),
+          String(no),
           entry.Nomor_Urut ? String(entry.Nomor_Urut) : '-',
           entry.Kelas_Kategori || entry.Tingkat || '-',
           entry.Nama_Lengkap || '-'
         ];
+      };
+
+      const groupCounts = {};
+      finalOrderedEntries.forEach(e => {
+        groupCounts[e.__group] = (groupCounts[e.__group] || 0) + 1;
+      });
+      const showSections = Object.keys(groupCounts).length > 1;
+
+      const tableRows = [];
+      let lastGroup = null;
+      let sectionNo = 0;
+      finalOrderedEntries.forEach(entry => {
+        if (entry.__group !== lastGroup) {
+          lastGroup = entry.__group;
+          sectionNo = 0;
+          if (showSections) {
+            const [cab, tkt] = String(entry.__group || '').split('___');
+            tableRows.push([{
+              content: `${cab || '-'}   |   ${tkt || '-'}   |   ${groupCounts[entry.__group]} nomor peserta`,
+              colSpan: 4,
+              styles: {
+                halign: 'left',
+                fontStyle: 'bold',
+                fontSize: 9,
+                textColor: emeraldDark,
+                fillColor: [220, 237, 228],
+                cellPadding: { top: 2.4, bottom: 2.4, left: 3, right: 3 }
+              }
+            }]);
+          }
+        }
+        sectionNo++;
+        tableRows.push(buildRow(entry, sectionNo));
       });
 
       autoTable(doc, {
-        startY: 59.0,
-        margin: { left: leftMargin, right: rightMargin },
+        startY: boxY + 21,
+        margin: { top: 18, left: leftMargin, right: rightMargin, bottom: 20 },
         head: [['NO.', 'NO. PESERTA', 'KELAS', 'NAMA SANTRI']],
         body: tableRows,
         theme: 'grid',
+        showHead: 'everyPage',
+        rowPageBreak: 'avoid',
+        styles: {
+          font: 'helvetica',
+          lineColor: [203, 213, 225],
+          lineWidth: 0.2
+        },
         headStyles: {
-          fillColor: [11, 93, 69], // #0B5D45
+          fillColor: emerald,
           textColor: [255, 255, 255],
           fontStyle: 'bold',
           halign: 'center',
           valign: 'middle',
-          fontSize: 10,
-          minCellHeight: 8,
-          cellPadding: 2.2,
-          lineColor: [51, 65, 85], // Garis tabel diperjelas
-          lineWidth: 0.35
+          fontSize: 9.5,
+          minCellHeight: 8.5,
+          cellPadding: 2.6,
+          lineColor: emeraldDark,
+          lineWidth: 0.2
         },
         columnStyles: {
-          0: { halign: 'center', cellWidth: 16, fontStyle: 'bold' },
-          1: { halign: 'center', cellWidth: 34, fontStyle: 'bold' },
-          2: { halign: 'center', cellWidth: 48, fontStyle: 'bold' },
-          3: { halign: 'left', cellWidth: 83, fontStyle: 'bold' }
+          0: { halign: 'center', cellWidth: 14 },
+          1: { halign: 'center', cellWidth: 32, fontStyle: 'bold', fontSize: 11 },
+          2: { halign: 'left', cellWidth: 48 },
+          3: { halign: 'left', cellWidth: 87, fontStyle: 'bold' }
         },
         bodyStyles: {
           fontSize: 9.5,
-          textColor: [0, 0, 0],
+          textColor: textDark,
           valign: 'middle',
           minCellHeight: 8,
-          cellPadding: { top: 2.2, bottom: 2.2, left: 3, right: 3 },
-          lineColor: [71, 85, 105], // Garis tabel diperjelas
-          lineWidth: 0.35
+          cellPadding: { top: 2.4, bottom: 2.4, left: 3, right: 3 }
         },
         alternateRowStyles: {
-          fillColor: [232, 240, 246] // #E8F0F6
+          fillColor: [245, 249, 247]
         }
       });
 
-      // 6. Ruang Tanda Tangan (TTD): Ketua Panitia Musabaqoh (Ust. Danil Ali Sabila)
+      // 5. Ruang Tanda Tangan (TTD): Ketua Panitia Musabaqoh (Ust. Danil Ali Sabila)
       let finalY = doc.lastAutoTable ? doc.lastAutoTable.finalY : 110;
-      if (finalY > 230) {
+      if (finalY > 228) {
         doc.addPage();
         finalY = 25;
       }
 
       const sigCenter = 158;
       const ttdY = finalY + 12;
-      const todayStr = new Date().toLocaleDateString('id-ID', {
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric'
-      });
 
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(10);
@@ -1009,6 +1078,20 @@ export default function AdminSantri({
       doc.setLineWidth(0.3);
       doc.setDrawColor(0, 0, 0);
       doc.line(sigCenter - (nameWidth / 2), nameY + 1, sigCenter + (nameWidth / 2), nameY + 1);
+
+      // 6. Footer setiap halaman: identitas dokumen, tanggal cetak, nomor halaman
+      const pageCount = doc.internal.getNumberOfPages();
+      for (let pg = 1; pg <= pageCount; pg++) {
+        doc.setPage(pg);
+        doc.setDrawColor(203, 213, 225);
+        doc.setLineWidth(0.3);
+        doc.line(leftMargin, 286, rightEdge, 286);
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(8);
+        doc.setTextColor(...textMuted);
+        doc.text(`Panitia Musabaqoh Akhirussanah 1447 H / 2026 M  |  Dicetak: ${todayStr}`, leftMargin, 290.5);
+        doc.text(`Halaman ${pg} dari ${pageCount}`, rightEdge, 290.5, { align: 'right' });
+      }
 
       // Simpan File PDF
       const cleanTingkat = (selectedTingkat || 'Semua').replace(/[^a-zA-Z0-9]/g, '_');
