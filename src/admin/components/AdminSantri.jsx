@@ -897,7 +897,7 @@ export default function AdminSantri({
       // 2. Judul Dokumen
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(12.5);
-      doc.setTextColor(...emeraldDark);
+      doc.setTextColor(0, 0, 0);
       doc.text('DAFTAR PESERTA MUSABAQOH AKHIRUSSANAH', 105, 49.5, { align: 'center' });
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(9.5);
@@ -917,27 +917,19 @@ export default function AdminSantri({
         : `${totalSantri} santri`;
 
       const boxY = 58;
-      doc.setFillColor(244, 250, 247);
-      doc.setDrawColor(167, 213, 192);
-      doc.setLineWidth(0.3);
-      doc.roundedRect(leftMargin, boxY, rightEdge - leftMargin, 16, 1.5, 1.5, 'FD');
-
-      const drawInfo = (label, value, x, y, maxWidth) => {
+      const drawInfo = (label, value, y) => {
         doc.setFont('helvetica', 'normal');
-        doc.setFontSize(8.5);
-        doc.setTextColor(...textMuted);
-        doc.text(label, x, y);
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(9);
-        doc.setTextColor(...textDark);
-        const lines = doc.splitTextToSize(String(value), maxWidth);
-        doc.text(lines[0] + (lines.length > 1 ? '...' : ''), x + 24, y);
+        doc.setFontSize(10);
+        doc.setTextColor(0, 0, 0);
+        doc.text(label, leftMargin, y);
+        doc.text(':', leftMargin + 32, y);
+        const lines = doc.splitTextToSize(String(value), rightEdge - leftMargin - 36);
+        doc.text(lines[0] + (lines.length > 1 ? '...' : ''), leftMargin + 35, y);
       };
-      const colRight = leftMargin + 92;
-      drawInfo('Tingkat', tingkatText, leftMargin + 4, boxY + 6, 62);
-      drawInfo('Cabang Lomba', cabangText, leftMargin + 4, boxY + 12, 62);
-      drawInfo('Wali Kelas', waliText, colRight, boxY + 6, 62);
-      drawInfo('Jumlah Peserta', jumlahText, colRight, boxY + 12, 62);
+      drawInfo('Tingkat', tingkatText, boxY + 4);
+      drawInfo('Cabang Lomba', cabangText, boxY + 9.5);
+      drawInfo('Wali Kelas', waliText, boxY + 15);
+      drawInfo('Jumlah Peserta', jumlahText, boxY + 20.5);
 
       // 4. Tabel Peserta (1 baris per tim/duet; judul bagian per cabang & tingkat)
       const buildRow = (entry, no) => {
@@ -1012,15 +1004,15 @@ export default function AdminSantri({
             const [cab, tkt] = String(entry.__group || '').split('___');
             tableRows.push([{
               content: perKelas
-                ? `${entry.__group}   |   ${groupCounts[entry.__group]} nomor peserta`
-                : `${cab || '-'}   |   ${tkt || '-'}   |   ${groupCounts[entry.__group]} nomor peserta`,
+                ? `${entry.__group}  (${groupCounts[entry.__group]} peserta)`
+                : `${cab || '-'} - ${tkt || '-'}  (${groupCounts[entry.__group]} peserta)`,
               colSpan: 4,
               styles: {
                 halign: 'left',
                 fontStyle: 'bold',
                 fontSize: 9,
-                textColor: emeraldDark,
-                fillColor: [220, 237, 228],
+                textColor: [0, 0, 0],
+                fillColor: [235, 235, 235],
                 cellPadding: { top: 2.4, bottom: 2.4, left: 3, right: 3 }
               }
             }]);
@@ -1031,7 +1023,7 @@ export default function AdminSantri({
       });
 
       autoTable(doc, {
-        startY: boxY + 21,
+        startY: boxY + 26,
         margin: { top: 18, left: leftMargin, right: rightMargin, bottom: 20 },
         head: [['NO.', 'NO. PESERTA', perKelas ? 'CABANG LOMBA' : 'KELAS', 'NAMA SANTRI']],
         body: tableRows,
@@ -1040,36 +1032,33 @@ export default function AdminSantri({
         rowPageBreak: 'avoid',
         styles: {
           font: 'helvetica',
-          lineColor: [203, 213, 225],
+          lineColor: [0, 0, 0],
           lineWidth: 0.2
         },
         headStyles: {
-          fillColor: emerald,
-          textColor: [255, 255, 255],
+          fillColor: [220, 220, 220],
+          textColor: [0, 0, 0],
           fontStyle: 'bold',
           halign: 'center',
           valign: 'middle',
           fontSize: 9.5,
           minCellHeight: 8.5,
           cellPadding: 2.6,
-          lineColor: emeraldDark,
+          lineColor: [0, 0, 0],
           lineWidth: 0.2
         },
         columnStyles: {
           0: { halign: 'center', cellWidth: 14 },
-          1: { halign: 'center', cellWidth: 32, fontStyle: 'bold', fontSize: 11 },
+          1: { halign: 'center', cellWidth: 32, fontStyle: 'bold', fontSize: 10.5 },
           2: { halign: 'left', cellWidth: 48 },
           3: { halign: 'left', cellWidth: 87, fontStyle: 'bold' }
         },
         bodyStyles: {
           fontSize: 9.5,
-          textColor: textDark,
+          textColor: [0, 0, 0],
           valign: 'middle',
           minCellHeight: 8,
           cellPadding: { top: 2.4, bottom: 2.4, left: 3, right: 3 }
-        },
-        alternateRowStyles: {
-          fillColor: [245, 249, 247]
         }
       });
 
@@ -1105,8 +1094,8 @@ export default function AdminSantri({
       const pageCount = doc.internal.getNumberOfPages();
       for (let pg = 1; pg <= pageCount; pg++) {
         doc.setPage(pg);
-        doc.setDrawColor(203, 213, 225);
-        doc.setLineWidth(0.3);
+        doc.setDrawColor(0, 0, 0);
+        doc.setLineWidth(0.2);
         doc.line(leftMargin, 286, rightEdge, 286);
         doc.setFont('helvetica', 'normal');
         doc.setFontSize(8);
