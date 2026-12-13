@@ -1190,66 +1190,98 @@ function doPost(e) {
       const entries = Array.isArray(contents.entries) ? contents.entries : [contents];
       const now = new Date();
       const formattedTimestamp = Utilities.formatDate(now, 'Asia/Jakarta', 'dd/MM/yyyy HH:mm:ss');
-      const added = [];
+      const ids = [];
+      let addedCount = 0;
+      let skippedCount = 0;
 
-      const existingRows = sheet.getDataRange().getValues();
-      const usedIds = {};
-      let maxNum = 0;
-      for (let r = 1; r < existingRows.length; r++) {
-        const eid = String(existingRows[r][3] || '').trim();
-        if (eid) {
-          usedIds[eid] = true;
-          const m = eid.match(/\d+/);
-          if (m) {
-            const num = parseInt(m[0], 10);
-            if (num > maxNum) maxNum = num;
+      // Kunci skrip: cegah dua pendaftaran bersamaan memakai ID yang sama
+      const lock = LockService.getScriptLock();
+      lock.waitLock(30000);
+      try {
+        const existingRows = sheet.getDataRange().getValues();
+        const usedIds = {};
+        const existingKeys = {};
+        let maxNum = 0;
+        const normKey_ = function(nama, cabang, kelas) {
+          return [nama, cabang, kelas].map(function(v) {
+            return String(v || '').toUpperCase().replace(/\s+/g, ' ').trim();
+          }).join('|');
+        };
+        for (let r = 1; r < existingRows.length; r++) {
+          const eid = String(existingRows[r][3] || '').trim();
+          if (eid) {
+            usedIds[eid] = true;
+            const m = eid.match(/\d+/);
+            if (m) {
+              const num = parseInt(m[0], 10);
+              if (num > maxNum) maxNum = num;
+            }
           }
+          const k = normKey_(existingRows[r][5], existingRows[r][9], existingRows[r][8]);
+          if (!existingKeys[k]) existingKeys[k] = eid;
         }
-      }
 
-      entries.forEach(item => {
-        const namaSantri = String(item.Nama_Santri || item.Nama_Lengkap || item.namaSantri || '').trim().toUpperCase();
-        if (!namaSantri) return;
+        entries.forEach(item => {
+          const namaSantri = String(item.Nama_Santri || item.Nama_Lengkap || item.namaSantri || '').trim().toUpperCase();
+          if (!namaSantri) { ids.push(''); return; }
 
-        let idPendaftaran = String(item.ID_Pendaftaran || '').trim();
-        if (!idPendaftaran || usedIds[idPendaftaran]) {
+          const kelasVal = item.Kelas_Diniyah || item.Kelas_Kategori || contents.Kelas_Diniyah || contents.Kelas_Kategori || '';
+          const cabangVal = item.Cabang_Lomba || item.cabangLomba || '';
+          const dupKey = normKey_(namaSantri, cabangVal, kelasVal);
+
+          // Sudah terdaftar: jangan tulis ulang, kembalikan ID yang sudah ada
+          if (existingKeys[dupKey]) {
+            ids.push(existingKeys[dupKey]);
+            skippedCount++;
+            return;
+          }
+
           maxNum++;
-          idPendaftaran = 'AKH-' + String(maxNum).padStart(3, '0');
-        }
-        usedIds[idPendaftaran] = true;
+          let idPendaftaran = 'AKH-' + String(maxNum).padStart(3, '0');
+          while (usedIds[idPendaftaran]) {
+            maxNum++;
+            idPendaftaran = 'AKH-' + String(maxNum).padStart(3, '0');
+          }
+          usedIds[idPendaftaran] = true;
+          existingKeys[dupKey] = idPendaftaran;
 
-        const waNormalized = normalizePhoneLocal08_(item.Nomor_WA || contents.Nomor_WA || '');
+          const waNormalized = normalizePhoneLocal08_(item.Nomor_WA || contents.Nomor_WA || '');
 
-        const rowData = [
-          item.Timestamp || formattedTimestamp,
-          item.Wali_Kelas || contents.Wali_Kelas || '',
-          waNormalized,
-          idPendaftaran,
-          item.Nomor_Urut || '',
-          namaSantri,
-          item.Jenis_Kelamin || item.jenisKelamin || 'L',
-          item.Tingkat || contents.Tingkat || '',
-          item.Kelas_Diniyah || item.Kelas_Kategori || contents.Kelas_Diniyah || contents.Kelas_Kategori || '',
-          item.Cabang_Lomba || item.cabangLomba || '',
-          item.Detail_Cabang || item.detailCabang || 'Individu',
-          item.Status || 'Pending',
-          item.Catatan || item.catatan || ''
-        ];
+          const rowData = [
+            item.Timestamp || formattedTimestamp,
+            item.Wali_Kelas || contents.Wali_Kelas || '',
+            waNormalized,
+            idPendaftaran,
+            item.Nomor_Urut || '',
+            namaSantri,
+            item.Jenis_Kelamin || item.jenisKelamin || 'L',
+            item.Tingkat || contents.Tingkat || '',
+            kelasVal,
+            cabangVal,
+            item.Detail_Cabang || item.detailCabang || 'Individu',
+            item.Status || 'Pending',
+            item.Catatan || item.catatan || ''
+          ];
 
-        sheet.appendRow(rowData);
-        if (waNormalized) {
-          sheet.getRange(sheet.getLastRow(), 3).setNumberFormat('@').setValue(waNormalized);
-        }
-        added.push(idPendaftaran);
-      });
+          sheet.appendRow(rowData);
+          if (waNormalized) {
+            sheet.getRange(sheet.getLastRow(), 3).setNumberFormat('@').setValue(waNormalized);
+          }
+          ids.push(idPendaftaran);
+          addedCount++;
+        });
 
-      SpreadsheetApp.flush();
+        SpreadsheetApp.flush();
+      } finally {
+        lock.releaseLock();
+      }
 
       return jsonResponse({
         status: 'success',
-        message: 'Berhasil mendaftarkan ' + added.length + ' santri.',
-        total: added.length,
-        ids: added
+        message: 'Berhasil mendaftarkan ' + addedCount + ' santri' + (skippedCount ? ' (' + skippedCount + ' sudah terdaftar sebelumnya, tidak diduplikasi)' : '') + '.',
+        total: addedCount,
+        skipped: skippedCount,
+        ids: ids
       });
     }
 

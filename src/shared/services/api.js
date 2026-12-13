@@ -391,6 +391,8 @@ export const saveRegistration = async (formData) => {
   return newEntry;
 };
 
+let batchSubmitInFlight = false;
+
 /**
  * Simpan Batch Pendaftaran Delegasi Multi-Step Langsung ke Google Sheets
  */
@@ -436,31 +438,43 @@ export const saveBatchRegistrations = async (santriList = [], metadata = {}) => 
   });
 
   const gasUrl = getStoredGasUrl();
-  if (gasUrl) {
-    const res = await postGas(
-      {
-        action: 'batch_register',
-        Wali_Kelas: metadata.waliKelas || '',
-        Nomor_WA: toSheetPlainTextPhone(normalizedMetaWA),
-        Tingkat: metadata.tingkatName || metadata.tingkat || '',
-        Kelas_Kategori: metadata.kelasDiniyah || '',
-        entries: newEntries.map(entry => ({
-          ...entry,
-          Nomor_WA: toSheetPlainTextPhone(entry.Nomor_WA)
-        }))
-      },
-      { includeAdminPin: false, requireSuccess: true }
-    );
-    if (Array.isArray(res?.ids) && res.ids.length === newEntries.length) {
-      res.ids.forEach((assignedId, idx) => {
-        if (assignedId) {
-          newEntries[idx].ID_Pendaftaran = assignedId;
-        }
-      });
+  if (batchSubmitInFlight) {
+    throw new Error('Pendaftaran sedang diproses. Mohon tunggu sebentar dan jangan menekan tombol kirim berulang kali.');
+  }
+  batchSubmitInFlight = true;
+  try {
+    if (gasUrl) {
+      const res = await postGas(
+        {
+          action: 'batch_register',
+          Wali_Kelas: metadata.waliKelas || '',
+          Nomor_WA: toSheetPlainTextPhone(normalizedMetaWA),
+          Tingkat: metadata.tingkatName || metadata.tingkat || '',
+          Kelas_Kategori: metadata.kelasDiniyah || '',
+          entries: newEntries.map(entry => ({
+            ...entry,
+            Nomor_WA: toSheetPlainTextPhone(entry.Nomor_WA)
+          }))
+        },
+        { includeAdminPin: false, requireSuccess: true }
+      );
+      if (Array.isArray(res?.ids) && res.ids.length === newEntries.length) {
+        res.ids.forEach((assignedId, idx) => {
+          if (assignedId) {
+            newEntries[idx].ID_Pendaftaran = assignedId;
+          }
+        });
+      }
     }
+  } finally {
+    batchSubmitInFlight = false;
   }
 
-  memoryStore.registrations = [...newEntries, ...currentList];
+  const newIdSet = new Set(newEntries.map(e => e.ID_Pendaftaran));
+  memoryStore.registrations = [
+    ...newEntries,
+    ...currentList.filter(item => !newIdSet.has(item.ID_Pendaftaran))
+  ];
   notifyDataChanged('registrations', newEntries);
 
   addActivityLog(
