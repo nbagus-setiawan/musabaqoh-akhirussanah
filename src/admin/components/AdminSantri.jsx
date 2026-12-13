@@ -917,19 +917,20 @@ export default function AdminSantri({
         : `${totalSantri} santri`;
 
       const boxY = 58;
-      const drawInfo = (label, value, y) => {
+      const drawInfo = (label, value, x, y, labelW, maxW) => {
         doc.setFont('helvetica', 'normal');
-        doc.setFontSize(10);
+        doc.setFontSize(9.5);
         doc.setTextColor(0, 0, 0);
-        doc.text(label, leftMargin, y);
-        doc.text(':', leftMargin + 32, y);
-        const lines = doc.splitTextToSize(String(value), rightEdge - leftMargin - 36);
-        doc.text(lines[0] + (lines.length > 1 ? '...' : ''), leftMargin + 35, y);
+        doc.text(label, x, y);
+        doc.text(':', x + labelW, y);
+        const lines = doc.splitTextToSize(String(value), maxW);
+        doc.text(lines[0] + (lines.length > 1 ? '...' : ''), x + labelW + 3, y);
       };
-      drawInfo('Tingkat', tingkatText, boxY + 4);
-      drawInfo('Cabang Lomba', cabangText, boxY + 9.5);
-      drawInfo('Wali Kelas', waliText, boxY + 15);
-      drawInfo('Jumlah Peserta', jumlahText, boxY + 20.5);
+      const colRight = leftMargin + 86;
+      drawInfo('Tingkat', tingkatText, leftMargin, boxY + 4, 28, 52);
+      drawInfo('Cabang Lomba', cabangText, leftMargin, boxY + 10, 28, 52);
+      drawInfo('Wali Kelas', waliText, colRight, boxY + 4, 28, 62);
+      drawInfo('Jumlah Peserta', jumlahText, colRight, boxY + 10, 28, 62);
 
       // 4. Tabel Peserta (1 baris per tim/duet; judul bagian per cabang & tingkat)
       const buildRow = (entry, no) => {
@@ -1023,7 +1024,7 @@ export default function AdminSantri({
       });
 
       autoTable(doc, {
-        startY: boxY + 26,
+        startY: boxY + 16,
         margin: { top: 18, left: leftMargin, right: rightMargin, bottom: 20 },
         head: [['NO.', 'NO. PESERTA', perKelas ? 'CABANG LOMBA' : 'KELAS', 'NAMA SANTRI']],
         body: tableRows,
@@ -1036,8 +1037,8 @@ export default function AdminSantri({
           lineWidth: 0.2
         },
         headStyles: {
-          fillColor: [220, 220, 220],
-          textColor: [0, 0, 0],
+          fillColor: emerald,
+          textColor: [255, 255, 255],
           fontStyle: 'bold',
           halign: 'center',
           valign: 'middle',
