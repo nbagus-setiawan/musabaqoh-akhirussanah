@@ -962,7 +962,7 @@ export default function AdminSantri({
           return [
             String(no),
             entry.Nomor_Urut ? String(entry.Nomor_Urut) : '-',
-            entry.Kelas || '-',
+            perKelas ? (entry.Cabang_Lomba || '-') : (entry.Kelas || '-'),
             memberListText || '-'
           ];
         }
@@ -970,10 +970,30 @@ export default function AdminSantri({
         return [
           String(no),
           entry.Nomor_Urut ? String(entry.Nomor_Urut) : '-',
-          entry.Kelas_Kategori || entry.Tingkat || '-',
+          perKelas ? (entry.Cabang_Lomba || '-') : (entry.Kelas_Kategori || entry.Tingkat || '-'),
           entry.Nama_Lengkap || '-'
         ];
       };
+
+      // Mode "Semua Cabang": kelompokkan per kelas (nama kelas tidak diulang per baris)
+      const perKelas = !selectedCabang || selectedCabang === 'ALL';
+      const kelasOf = (e) => String(
+        (e.isRegu ? e.Kelas : (e.Kelas_Kategori || e.Tingkat)) || e.Kelas_Kategori || e.Tingkat || 'Tanpa Kelas'
+      ).trim();
+      const numOf = (e) => {
+        const n = parseInt(String(e.Nomor_Urut || '').replace(/\D/g, ''), 10);
+        return Number.isNaN(n) ? Infinity : n;
+      };
+      if (perKelas) {
+        finalOrderedEntries.forEach(e => { e.__group = kelasOf(e); });
+        finalOrderedEntries.sort((a, b) => {
+          const ka = kelasOf(a), kb = kelasOf(b);
+          if (ka !== kb) return ka.localeCompare(kb, 'id', { numeric: true });
+          const ca = String(a.Cabang_Lomba || ''), cb = String(b.Cabang_Lomba || '');
+          if (ca !== cb) return ca.localeCompare(cb, 'id');
+          return numOf(a) - numOf(b);
+        });
+      }
 
       const groupCounts = {};
       finalOrderedEntries.forEach(e => {
@@ -991,7 +1011,9 @@ export default function AdminSantri({
           if (showSections) {
             const [cab, tkt] = String(entry.__group || '').split('___');
             tableRows.push([{
-              content: `${cab || '-'}   |   ${tkt || '-'}   |   ${groupCounts[entry.__group]} nomor peserta`,
+              content: perKelas
+                ? `${entry.__group}   |   ${groupCounts[entry.__group]} nomor peserta`
+                : `${cab || '-'}   |   ${tkt || '-'}   |   ${groupCounts[entry.__group]} nomor peserta`,
               colSpan: 4,
               styles: {
                 halign: 'left',
@@ -1011,7 +1033,7 @@ export default function AdminSantri({
       autoTable(doc, {
         startY: boxY + 21,
         margin: { top: 18, left: leftMargin, right: rightMargin, bottom: 20 },
-        head: [['NO.', 'NO. PESERTA', 'KELAS', 'NAMA SANTRI']],
+        head: [['NO.', 'NO. PESERTA', perKelas ? 'CABANG LOMBA' : 'KELAS', 'NAMA SANTRI']],
         body: tableRows,
         theme: 'grid',
         showHead: 'everyPage',
