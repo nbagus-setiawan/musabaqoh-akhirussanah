@@ -513,10 +513,22 @@ export default function AdminSantri({
             Pengundian acak untuk santri berstatus <strong>Terverifikasi</strong>.
           </p>
           <label style="display: block; font-weight: 600; margin-bottom: 4px; color: #1e293b;">
-            Nomor Peserta Dimulai Dari (3 Digit):
+            Nomor Peserta Dimulai Dari:
           </label>
-          <input id="swal-start-num" type="text" value="001" placeholder="Contoh: 001 atau 050" style="width: 100%; box-sizing: border-box; padding: 9px 12px; border-radius: 8px; border: 1px solid #cbd5e1; font-weight: bold; font-family: monospace; font-size: 15px; margin-bottom: 4px;" />
-          <p style="font-size: 11px; color: #047857; margin-bottom: 14px;">Format 3 digit resmi (misal: 001, 002, dst). Bebas duplikat di seluruh cabang lomba (Lomba beregu: 1 nomor peserta per regu).</p>
+          <input id="swal-start-num" type="number" min="1" value="1" placeholder="Contoh: 1, 50, atau 100" style="width: 100%; box-sizing: border-box; padding: 9px 12px; border-radius: 8px; border: 1px solid #cbd5e1; font-weight: bold; font-family: monospace; font-size: 15px; margin-bottom: 10px;" />
+
+          <label style="display: block; font-weight: 600; margin-bottom: 4px; color: #1e293b;">
+            Jumlah Digit Nomor:
+          </label>
+          <select id="swal-digits" style="width: 100%; box-sizing: border-box; padding: 9px 12px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 13px; background-color: #fff; margin-bottom: 4px;">
+            <option value="1">Tanpa angka nol di depan (1, 2, 3, ...)</option>
+            <option value="2">2 digit (01, 02, 03, ...)</option>
+            <option value="3" selected>3 digit (001, 002, 003, ...)</option>
+            <option value="4">4 digit (0001, 0002, 0003, ...)</option>
+            <option value="5">5 digit (00001, 00002, ...)</option>
+          </select>
+          <p id="swal-preview" style="font-size: 11px; color: #047857; margin-bottom: 14px;"></p>
+          <p style="font-size: 11px; color: #64748b; margin-top: -8px; margin-bottom: 14px;">Bebas duplikat di seluruh cabang lomba (lomba beregu: 1 nomor peserta per regu).</p>
           
           <label style="display: block; font-weight: 600; margin-bottom: 4px; color: #1e293b;">
             Pilih Cabang Perlombaan:
@@ -533,15 +545,33 @@ export default function AdminSantri({
       cancelButtonText: 'Batal',
       confirmButtonColor: '#065f46',
       cancelButtonColor: '#94a3b8',
+      didOpen: () => {
+        const startEl = document.getElementById('swal-start-num');
+        const digitsEl = document.getElementById('swal-digits');
+        const previewEl = document.getElementById('swal-preview');
+        const renderPreview = () => {
+          const s = parseInt(startEl.value, 10);
+          const d = parseInt(digitsEl.value, 10) || 1;
+          if (isNaN(s) || s < 1) {
+            previewEl.textContent = '';
+            return;
+          }
+          previewEl.textContent = `Contoh nomor: ${[s, s + 1, s + 2].map(n => String(n).padStart(d, '0')).join(', ')}, ...`;
+        };
+        startEl.addEventListener('input', renderPreview);
+        digitsEl.addEventListener('change', renderPreview);
+        renderPreview();
+      },
       preConfirm: () => {
         const start = document.getElementById('swal-start-num').value.trim();
         const cat = document.getElementById('swal-category').value;
+        const digits = parseInt(document.getElementById('swal-digits').value, 10) || 1;
         const numVal = parseInt(start, 10);
         if (isNaN(numVal) || numVal < 1) {
-          Swal.showValidationMessage('Nomor awal harus berupa angka valid minimal 1 (contoh: 001)!');
+          Swal.showValidationMessage('Nomor awal harus berupa angka valid minimal 1!');
           return false;
         }
-        return { startNumber: numVal, category: cat };
+        return { startNumber: numVal, category: cat, digits };
       }
     });
 
@@ -556,7 +586,7 @@ export default function AdminSantri({
           }
         });
 
-        const result = await generateRandomQueueNumbers(formValues.category, formValues.startNumber);
+        const result = await generateRandomQueueNumbers(formValues.category, formValues.startNumber, formValues.digits);
         if (!result || !result.success) {
           throw new Error(result?.message || 'Gagal mengundi nomor peserta di Google Sheets.');
         }
@@ -576,7 +606,7 @@ export default function AdminSantri({
         Swal.fire({
           icon: 'success',
           title: 'Pengundian Selesai!',
-          text: `Berhasil mengundi nomor peserta untuk ${result.countAssigned} santri terverifikasi (dimulai dari nomor ${String(formValues.startNumber).padStart(3, '0')}).`,
+          text: `Berhasil mengundi nomor peserta untuk ${result.countAssigned} santri terverifikasi (dimulai dari nomor ${String(formValues.startNumber).padStart(formValues.digits || 1, '0')}).`,
           confirmButtonColor: '#065f46',
           confirmButtonText: 'Alhamdulillah',
           showConfirmButton: true,
@@ -1496,7 +1526,7 @@ export default function AdminSantri({
                       </span>
                       {item.Nomor_Urut && String(item.Nomor_Urut).trim() !== '' ? (
                         <span className="px-1.5 py-0.2 rounded bg-[#FCF6E5] text-[#9A7418] font-mono font-bold text-[10px] border border-[#D9B45B]/40 tabular-nums">
-                          #{String(item.Nomor_Urut).padStart(3, '0')}
+                          #{item.Nomor_Urut}
                         </span>
                       ) : (
                         <span className="text-[9px] text-slate-400 font-mono">
@@ -1689,7 +1719,7 @@ export default function AdminSantri({
                       <td data-label="No. Peserta" className="py-3.5 px-3 text-center align-middle">
                         {item.Nomor_Urut && String(item.Nomor_Urut).trim() !== '' ? (
                           <span className="inline-block px-2.5 py-1 rounded-xl bg-blue-50 text-blue-700 font-mono font-bold text-xs border border-blue-200/70">
-                            {String(item.Nomor_Urut).padStart(3, '0')}
+                            {item.Nomor_Urut}
                           </span>
                         ) : (
                           <span className="inline-block text-[10px] text-slate-500 bg-slate-100 px-2 py-0.5 rounded-lg font-mono">
@@ -2236,7 +2266,7 @@ export default function AdminSantri({
                 </div>
 
                 <div className="space-y-1">
-                  <label htmlFor="edit-santri-no-peserta" className="font-bold text-slate-700">Nomor Peserta (3 Digit)</label>
+                  <label htmlFor="edit-santri-no-peserta" className="font-bold text-slate-700">Nomor Peserta</label>
                   <input
                     id="edit-santri-no-peserta"
                     type="text"

@@ -580,7 +580,7 @@ function verifyAdminPin_(pinInput) {
  * 3. LOMBA BEREGU (Syarhil Qur'an, CCM, Cerdas Cermat, Kreasi Nadzom, Nadzom):
  *    Seluruh anggota dalam satu regu/tim yang sama MENDAPATKAN NOMOR PESERTA YANG SAMA PERSIS.
  */
-function undiNomorUrutOtomatis(optStartNumber, optCategory) {
+function undiNomorUrutOtomatis(optStartNumber, optCategory, optDigits) {
   const sheet = getSheetByName(SHEET_PENDAFTARAN);
   const rows = sheet.getDataRange().getValues();
   if (rows.length <= 1) {
@@ -606,6 +606,11 @@ function undiNomorUrutOtomatis(optStartNumber, optCategory) {
       startNumber = 1;
     }
   }
+
+  // Jumlah digit nomor peserta bebas (1-8). 1 = tanpa angka nol di depan.
+  let digits = parseInt(optDigits, 10);
+  if (isNaN(digits) || digits < 1) digits = 3;
+  if (digits > 8) digits = 8;
 
   const targetCategory = String(optCategory || 'ALL').trim();
   const isAllCategories = !targetCategory || targetCategory.toUpperCase() === 'ALL';
@@ -644,7 +649,7 @@ function undiNomorUrutOtomatis(optStartNumber, optCategory) {
     if (!matchesCategory || status !== 'terverifikasi') {
       const existingNo = String(row[colIndexNoUrut] || '').trim();
       if (existingNo && !isNaN(existingNo) && Number(existingNo) > 0) {
-        preservedUsedNumbers[String(Number(existingNo)).padStart(3, '0')] = true;
+        preservedUsedNumbers[String(Number(existingNo))] = true;
       }
       continue;
     }
@@ -696,8 +701,7 @@ function undiNomorUrutOtomatis(optStartNumber, optCategory) {
   const numbersPool = [];
   let candidate = startNumber;
   while (numbersPool.length < units.length) {
-    const formattedCandidate = String(candidate).padStart(3, '0');
-    if (!preservedUsedNumbers[formattedCandidate]) {
+    if (!preservedUsedNumbers[String(candidate)]) {
       numbersPool.push(candidate);
     }
     candidate++;
@@ -719,7 +723,7 @@ function undiNomorUrutOtomatis(optStartNumber, optCategory) {
   let totalRowsAssigned = 0;
   units.forEach((unit, idx) => {
     const rawNum = numbersPool[idx];
-    const nomorUndian3Digit = String(rawNum).padStart(3, '0');
+    const nomorUndian3Digit = String(rawNum).padStart(digits, '0');
     unit.rows.forEach(rIdx => {
       noUrutValues[rIdx - 2][0] = nomorUndian3Digit;
       totalRowsAssigned++;
@@ -989,9 +993,6 @@ function doGet(e) {
             val = Utilities.formatDate(val, 'Asia/Jakarta', 'dd/MM/yyyy HH:mm:ss');
           }
           val = val !== undefined && val !== null ? String(val).trim() : '';
-          if (header === 'Nomor_Urut' && val && !isNaN(val) && Number(val) > 0) {
-            val = String(val).padStart(3, '0');
-          }
           if (header === 'Nomor_WA' && val) {
             val = normalizePhoneLocal08_(val);
           }
@@ -1038,10 +1039,6 @@ function doGet(e) {
         }
         val = val !== undefined && val !== null ? String(val).trim() : '';
 
-        // Pastikan Nomor_Urut selalu dipad 3 digit (misal: "1" -> "001", "10" -> "010")
-        if (header === 'Nomor_Urut' && val && !isNaN(val) && Number(val) > 0) {
-          val = String(val).padStart(3, '0');
-        }
         if (header === 'Nomor_WA' && val) {
           const normWa = normalizePhoneLocal08_(val);
           val = isAdminAuthorized ? normWa : maskPhonePublic_(normWa);
@@ -1347,7 +1344,7 @@ function doPost(e) {
               return;
             } else if (lk === 'nomor_urut') {
               const strUrut = String(val || '').trim();
-              val = (strUrut && !isNaN(strUrut) && Number(strUrut) > 0) ? strUrut.padStart(3, '0') : strUrut;
+              val = strUrut;
               sheet.getRange(rowNum, cIdx + 1).setNumberFormat('@').setValue(val);
               return;
             }
@@ -1513,7 +1510,8 @@ function doPost(e) {
     if (action === 'undi_nomor') {
       const startNum = contents.startNumber ? parseInt(contents.startNumber, 10) : 1;
       const category = contents.category ? String(contents.category).trim() : 'ALL';
-      const count = undiNomorUrutOtomatis(startNum, category);
+      const digitsParam = contents.digits ? parseInt(contents.digits, 10) : 3;
+      const count = undiNomorUrutOtomatis(startNum, category, digitsParam);
       return jsonResponse({
         status: 'success',
         countAssigned: count,

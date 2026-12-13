@@ -234,7 +234,7 @@ const normalizeRemoteRegistrations = (data = []) => {
   return data.map(item => {
     const next = { ...item };
     if (next.Nomor_Urut && !isNaN(next.Nomor_Urut) && Number(next.Nomor_Urut) > 0) {
-      next.Nomor_Urut = String(next.Nomor_Urut).padStart(3, '0');
+      next.Nomor_Urut = String(next.Nomor_Urut).trim();
     }
     if (next.Nomor_WA) {
       next.Nomor_WA = normalizePhoneLocal08(next.Nomor_WA);
@@ -735,7 +735,7 @@ export const deleteRegistration = async (idPendaftaran, rowMeta = {}) => {
 /**
  * Undi Nomor Peserta Seluruh / Per Cabang Santri di Google Sheets
  */
-export const generateRandomQueueNumbers = async (category = 'ALL', startNumber = 1) => {
+export const generateRandomQueueNumbers = async (category = 'ALL', startNumber = 1, digits = 3) => {
   const gasUrl = getStoredGasUrl();
   if (!gasUrl) {
     return { success: false, message: 'URL Google Apps Script belum dikonfigurasi.' };
@@ -747,7 +747,8 @@ export const generateRandomQueueNumbers = async (category = 'ALL', startNumber =
       {
         action: 'undi_nomor',
         category: category || 'ALL',
-        startNumber: Number(startNumber) || 1
+        startNumber: Number(startNumber) || 1,
+        digits: Math.min(8, Math.max(1, Number(digits) || 1))
       },
       { includeAdminPin: true, requireSuccess: true }
     );

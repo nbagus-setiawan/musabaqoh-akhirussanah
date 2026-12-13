@@ -1071,7 +1071,7 @@ export default function AdminDashboard({
                           <td className="py-2.5 px-3 text-center font-mono whitespace-nowrap">
                             {item.Nomor_Urut && String(item.Nomor_Urut).trim() !== '' ? (
                               <span className="px-2 py-0.5 rounded-md bg-[#FCF6E5] text-[#9A7418] font-bold text-[10.5px] border border-[#D9B45B]/50 tabular-nums">
-                                {String(item.Nomor_Urut).padStart(3, '0')}
+                                {item.Nomor_Urut}
                               </span>
                             ) : (
                               <span className="text-slate-300 text-xs">-</span>
