@@ -63,8 +63,8 @@ export default function GuideInstructions({ onGoToForm, onGoToStatus }) {
     {
       num: '3',
       title: 'Batas Delegasi per Kelas Diniyah (Putra & Putri Terpisah)',
-      text: 'Setiap Kelas Diniyah (baik kelas putra maupun kelas putri) masing-masing berhak mengirimkan maksimal 3 delegasi santri di setiap cabang perlombaan. Kuota dihitung terpisah per Kelas Diniyah sehingga santri putra dan putri tidak saling mengurangi jatah kuota.',
-      badge: 'Maks. 3 per Kelas'
+      text: 'Setiap Kelas Diniyah (baik kelas putra maupun kelas putri) masing-masing berhak mengirimkan maksimal 3 delegasi santri di setiap cabang perlombaan, kecuali cabang MHQ yang jumlah pesertanya bebas. Kuota dihitung terpisah per Kelas Diniyah sehingga santri putra dan putri tidak saling mengurangi jatah kuota.',
+      badge: 'Maks. 3 (MHQ Bebas)'
     },
     {
       num: '4',
@@ -471,7 +471,7 @@ export default function GuideInstructions({ onGoToForm, onGoToStatus }) {
                     6 Kategori Juz
                   </span>
                 </div>
-                <p className="text-[11px] text-purple-800">Hifdzil Qur'an</p>
+                <p className="text-[11px] text-purple-800">MHQ</p>
                 <ul className="text-[11px] text-slate-700 space-y-0.5 pl-3 list-disc">
                   {(SUB_KELAS_BY_TINGKAT.mhq_juz || []).map(k => (
                     <li key={k}><strong className="text-slate-900">{k}</strong></li>

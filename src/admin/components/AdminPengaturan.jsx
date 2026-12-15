@@ -346,7 +346,7 @@ export default function AdminPengaturan({ onRefresh }) {
         ula: 'Tingkat Ula',
         wustho: 'Tingkat Wustho',
         ulya: 'Tingkat Ulya',
-        mhq_juz: 'Tingkat Hifdzil Qur\'an (MHQ)'
+        mhq_juz: 'Tingkat MHQ'
       };
       const rows = [];
       Object.entries(subKelas || {}).forEach(([kode, list]) => {

@@ -214,7 +214,7 @@ export default function AdminTingkatKelas({ registrations = [], onRefresh }) {
         };
       case 'mhq_juz':
         return {
-          name: 'Tingkat Hifdzil Qur\'an (MHQ)',
+          name: 'Tingkat MHQ',
           subName: 'Khusus Kategori Cabang MHQ Berdasarkan Juz',
           badgeBg: 'bg-amber-50 text-amber-800 border-amber-200/80',
           dot: 'bg-amber-600',

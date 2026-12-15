@@ -2296,7 +2296,7 @@ export default function AdminSantri({
                     <option value="Tingkat Ula">Tingkat Ula</option>
                     <option value="Tingkat Wustho">Tingkat Wustho</option>
                     <option value="Tingkat Ulya">Tingkat Ulya</option>
-                    <option value="Tingkat MHQ">Tingkat MHQ (Hifdzil Qur'an)</option>
+                    <option value="Tingkat MHQ">Tingkat MHQ</option>
                   </select>
                 </div>
 
@@ -2496,7 +2496,7 @@ export default function AdminSantri({
                     </option>
                     {tingkatStats.mhq > 0 && (
                       <option value="Tingkat MHQ">
-                        Tingkat Hifdzil Qur'an (MHQ) ({tingkatStats.mhq} Peserta)
+                        Tingkat MHQ ({tingkatStats.mhq} Peserta)
                       </option>
                     )}
                   </select>

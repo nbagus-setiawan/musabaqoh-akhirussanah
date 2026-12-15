@@ -203,12 +203,12 @@ const MASTER_TINGKAT_KELAS_30 = [
   ['wustho', 'Tingkat Wustho', 'Alfiyah Tsani Putri', 'Tingkat Wustho (Santri Putri)'],
 
   // Tingkat MHQ Berdasarkan Juz (6 Kategori)
-  ['mhq_juz', 'Tingkat Hifdzil Qur\'an (MHQ)', '5 Juz', 'Khusus Cabang MHQ Berdasarkan Juz'],
-  ['mhq_juz', 'Tingkat Hifdzil Qur\'an (MHQ)', '10 Juz', 'Khusus Cabang MHQ Berdasarkan Juz'],
-  ['mhq_juz', 'Tingkat Hifdzil Qur\'an (MHQ)', '15 Juz', 'Khusus Cabang MHQ Berdasarkan Juz'],
-  ['mhq_juz', 'Tingkat Hifdzil Qur\'an (MHQ)', '20 Juz', 'Khusus Cabang MHQ Berdasarkan Juz'],
-  ['mhq_juz', 'Tingkat Hifdzil Qur\'an (MHQ)', '25 Juz', 'Khusus Cabang MHQ Berdasarkan Juz'],
-  ['mhq_juz', 'Tingkat Hifdzil Qur\'an (MHQ)', '30 Juz', 'Khusus Cabang MHQ Berdasarkan Juz']
+  ['mhq_juz', 'Tingkat MHQ', '5 Juz', 'Khusus Cabang MHQ Berdasarkan Juz'],
+  ['mhq_juz', 'Tingkat MHQ', '10 Juz', 'Khusus Cabang MHQ Berdasarkan Juz'],
+  ['mhq_juz', 'Tingkat MHQ', '15 Juz', 'Khusus Cabang MHQ Berdasarkan Juz'],
+  ['mhq_juz', 'Tingkat MHQ', '20 Juz', 'Khusus Cabang MHQ Berdasarkan Juz'],
+  ['mhq_juz', 'Tingkat MHQ', '25 Juz', 'Khusus Cabang MHQ Berdasarkan Juz'],
+  ['mhq_juz', 'Tingkat MHQ', '30 Juz', 'Khusus Cabang MHQ Berdasarkan Juz']
 ];
 
 // DATA AWAL MASTER PENGATURAN
@@ -1669,7 +1669,7 @@ function doPost(e) {
           ula: 'Tingkat Ula',
           wustho: 'Tingkat Wustho',
           ulya: 'Tingkat Ulya',
-          mhq_juz: 'Tingkat Hifdzil Qur\'an (MHQ)'
+          mhq_juz: 'Tingkat MHQ'
         };
         let totalWritten = 0;
         Object.keys(contents.data).forEach(tKey => {

@@ -5,7 +5,7 @@ export const STARTING_QUEUE_NUMBER = 50; // Nomor Urut Pemanggilan dimulai dari 
 export const TINGKAT_LIST = [
   { id: 'ula', name: 'Tingkat Ula', desc: 'Santri Tingkat Ula (Sifir & Jurumiyah)' },
   { id: 'wustho', name: 'Tingkat Wustho', desc: 'Santri Tingkat Wustho (Imrithi & Alfiyah)' },
-  { id: 'mhq_juz', name: 'Tingkat Hifdzil Qur\'an (MHQ)', desc: 'Khusus Cabang MHQ Berdasarkan Juz' }
+  { id: 'mhq_juz', name: 'Tingkat MHQ', desc: 'Khusus Cabang MHQ Berdasarkan Juz' }
 ];
 
 export const SUB_KELAS_BY_TINGKAT = {
@@ -157,13 +157,13 @@ export const CABANG_LOMBA_LIST = [
   {
     id: 'mhq',
     name: 'MHQ',
-    fullName: 'MHQ (Musabaqoh Hifdzil Qur\'an)',
+    fullName: 'MHQ',
     tingkatAllowed: ['ula', 'wustho', 'mhq_juz'],
     isMHQ: true,
     juzCategories: PILIHAN_JUZ_MHQ,
-    description: 'Lomba hafalan Al-Qur\'an pilihan 5, 10, 15, 20, 25, dan 30 Juz (Maksimal 3 Santri).',
+    description: 'Lomba hafalan Al-Qur\'an pilihan 5, 10, 15, 20, 25, dan 30 Juz (Jumlah Peserta Bebas).',
     type: 'mhq',
-    maxSantri: 3,
+    maxSantri: null,
     tatibUrl: '/tatib-mhq-2026.pdf'
   },
   {
@@ -310,7 +310,7 @@ export const DAFTAR_TATA_TERTIB_RESMI = [
   },
   {
     id: 'tatib-mhq',
-    judul: 'Tata Tertib MHQ (Musabaqoh Hifdzil Qur\'an) 2026',
+    judul: 'Tata Tertib MHQ 2026',
     kategori: 'Individu • 6 Kategori Juz',
     deskripsi: 'Ketentuan 6 kategori hafalan (5, 10, 15, 20, 25, dan 30 Juz) dengan kriteria penilaian tahfidz, fashohah, dan adab.',
     url: '/tatib-mhq-2026.pdf',

@@ -115,7 +115,7 @@ export default function RegistrationForm({ onSubmitSuccess }) {
   // 6. Khot / Kaligrafi (maks 3 santri)
   const [kaligrafiSantri, setKaligrafiSantri] = useState(['', '', '']);
 
-  // 7. MHQ (maks 3 santri + pilihan juz)
+  // 7. MHQ (jumlah peserta bebas + pilihan juz)
   const [mhqSantri, setMhqSantri] = useState([
     { nama: '', juz: '5 Juz' },
     { nama: '', juz: '10 Juz' },
@@ -504,7 +504,7 @@ export default function RegistrationForm({ onSubmitSuccess }) {
       if (item.nama && item.nama.trim()) {
         list.push({
           cabangId: 'mhq',
-          cabangLomba: 'MHQ (Musabaqoh Hifdzil Qur\'an)',
+          cabangLomba: 'MHQ',
           namaSantri: item.nama.trim().toUpperCase(),
           kelasDiniyah: kelasDiniyah,
           kategoriDetail: `${kelasDiniyah} (${item.juz})`,
@@ -733,6 +733,7 @@ export default function RegistrationForm({ onSubmitSuccess }) {
           count = names.length;
           break;
         case 'mhq':
+          maxLimit = null;
           names = mhqSantri.filter(s => s.nama.trim()).map(s => `${s.nama.trim().toUpperCase()} (${s.juz})`);
           count = names.length;
           break;
@@ -774,7 +775,7 @@ export default function RegistrationForm({ onSubmitSuccess }) {
         names,
         isEligible,
         isFilled: count > 0,
-        isComplete: count >= maxLimit
+        isComplete: maxLimit !== null && count >= maxLimit
       };
     });
   }, [
@@ -1777,6 +1778,17 @@ export default function RegistrationForm({ onSubmitSuccess }) {
                         <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 border border-slate-200 shrink-0">
                           Khusus Putra
                         </span>
+                      ) : branch.maxLimit === null ? (
+                        branch.isFilled ? (
+                          <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 shrink-0 flex items-center space-x-1">
+                            <Check className="w-3 h-3 stroke-[3]" />
+                            <span>Terisi ({branch.count} Peserta)</span>
+                          </span>
+                        ) : (
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 border border-slate-200 shrink-0">
+                            Belum Terisi (Bebas)
+                          </span>
+                        )
                       ) : branch.isComplete ? (
                         <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 shrink-0 flex items-center space-x-1">
                           <Check className="w-3 h-3 stroke-[3]" />
@@ -2514,31 +2526,43 @@ export default function RegistrationForm({ onSubmitSuccess }) {
               </div>
             )}
 
-            {/* 7. MHQ (Musabaqoh Hifdzil Qur'an) */}
+            {/* 7. MHQ */}
             {activeBranchId === 'mhq' && (
               <div className="space-y-3.5">
                 {mhqSantri.map((item, idx) => {
-                  const notice = getStudentCrossNotice(item.nama, 'MHQ (Musabaqoh Hifdzil Qur\'an)');
+                  const notice = getStudentCrossNotice(item.nama, 'MHQ');
                   return (
                     <div key={idx} className="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/50 space-y-2">
-                      <div className="flex items-center justify-between">
+                      <div className="flex items-center justify-between gap-2">
                         <span className="text-xs font-bold text-slate-900">Slot MHQ #{idx + 1}</span>
-                        <select
-                          value={item.juz}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            setMhqSantri(prev => {
-                              const arr = [...prev];
-                              arr[idx] = { ...arr[idx], juz: val };
-                              return arr;
-                            });
-                          }}
-                          className="bg-white border border-slate-300 rounded-lg px-2.5 py-1 text-xs font-bold text-[#075B45] outline-none"
-                        >
-                          {PILIHAN_JUZ_MHQ.map(j => (
-                            <option key={j} value={j}>{j}</option>
-                          ))}
-                        </select>
+                        <div className="flex items-center space-x-2">
+                          <select
+                            value={item.juz}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setMhqSantri(prev => {
+                                const arr = [...prev];
+                                arr[idx] = { ...arr[idx], juz: val };
+                                return arr;
+                              });
+                            }}
+                            className="bg-white border border-slate-300 rounded-lg px-2.5 py-1 text-xs font-bold text-[#075B45] outline-none"
+                          >
+                            {PILIHAN_JUZ_MHQ.map(j => (
+                              <option key={j} value={j}>{j}</option>
+                            ))}
+                          </select>
+                          {idx >= 3 && (
+                            <button
+                              type="button"
+                              onClick={() => setMhqSantri(prev => prev.filter((_, i) => i !== idx))}
+                              title="Hapus slot peserta"
+                              className="p-1 text-rose-500 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          )}
+                        </div>
                       </div>
                       <input
                         type="text"
@@ -2562,6 +2586,15 @@ export default function RegistrationForm({ onSubmitSuccess }) {
                     </div>
                   );
                 })}
+
+                <button
+                  type="button"
+                  onClick={() => setMhqSantri(prev => [...prev, { nama: '', juz: '5 Juz' }])}
+                  className="w-full py-2.5 rounded-xl border-2 border-dashed border-[#075B45]/40 text-[#075B45] font-bold text-xs hover:bg-emerald-50 transition-colors flex items-center justify-center space-x-1.5 cursor-pointer"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>Tambah Peserta MHQ #{mhqSantri.length + 1}</span>
+                </button>
               </div>
             )}
 
