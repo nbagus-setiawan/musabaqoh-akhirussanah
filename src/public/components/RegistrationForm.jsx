@@ -595,12 +595,12 @@ export default function RegistrationForm({ onSubmitSuccess }) {
     kelasDiniyah, isPutriClass
   ]);
 
-  // Validasi Aturan Mutlak #2: Batas Maksimal 2 Lomba per Santri (Di luar CCM & Kreasi Nadzom)
+  // Validasi Aturan Mutlak #2: Batas Maksimal 2 Lomba per Santri (Di luar CCM, Kreasi Nadzom, & MHQ)
   const studentParticipationMap = useMemo(() => {
     const map = {};
     allDelegates.forEach(item => {
-      // Kecualikan CCM dan Kreasi Nadzom sesuai aturan panitia
-      if (item.cabangId === 'ccm' || item.cabangId === 'kreasi_nadzom') return;
+      // Kecualikan CCM, Kreasi Nadzom, dan MHQ sesuai aturan panitia
+      if (item.cabangId === 'ccm' || item.cabangId === 'kreasi_nadzom' || item.cabangId === 'mhq') return;
       const cleanName = item.namaSantri.replace(/\s*\(.*?\)\s*/g, '').trim().toUpperCase();
       if (!cleanName) return;
       if (!map[cleanName]) {
@@ -1266,6 +1266,12 @@ export default function RegistrationForm({ onSubmitSuccess }) {
     const clean = studentName.replace(/\s*\(.*?\)\s*/g, '').trim().toUpperCase();
     const otherBranches = (studentParticipationMap[clean] || []).filter(b => b !== currentBranchName);
     if (otherBranches.length === 0) return null;
+    if (currentBranchName === 'MHQ') {
+      return {
+        isDanger: false,
+        text: `Info: Santri ini juga terdaftar di ${otherBranches.join(', ')} (MHQ dikecualikan dari batas 2 lomba).`
+      };
+    }
     if (otherBranches.length >= 2) {
       return {
         isDanger: true,
@@ -1427,7 +1433,7 @@ export default function RegistrationForm({ onSubmitSuccess }) {
             <span>Peringatan Aturan Panitia: 1 Santri Maksimal 2 Cabang Lomba</span>
           </div>
           <p className="text-[11.5px] leading-relaxed">
-            Ditemukan santri yang didaftarkan di lebih dari 2 cabang perlombaan (di luar CCM dan Kreasi Nadzom):
+            Ditemukan santri yang didaftarkan di lebih dari 2 cabang perlombaan (di luar CCM, Kreasi Nadzom, dan MHQ):
           </p>
           <ul className="list-disc pl-5 text-[11px] font-semibold space-y-0.5 pt-0.5 text-amber-900">
             {ruleViolations.map((v, idx) => (

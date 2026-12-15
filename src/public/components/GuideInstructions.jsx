@@ -57,7 +57,7 @@ export default function GuideInstructions({ onGoToForm, onGoToStatus }) {
     {
       num: '2',
       title: 'Batas Cabang per Santri',
-      text: '1 Santri maksimal boleh mengikuti 2 cabang perlombaan (di luar cabang beregu CCM dan Kreasi Nadzom).',
+      text: '1 Santri maksimal boleh mengikuti 2 cabang perlombaan (di luar cabang beregu CCM, Kreasi Nadzom, dan MHQ).',
       badge: 'Maks. 2 Lomba'
     },
     {
