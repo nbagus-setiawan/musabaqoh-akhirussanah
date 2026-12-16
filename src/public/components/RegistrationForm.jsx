@@ -315,7 +315,7 @@ export default function RegistrationForm({ onSubmitSuccess }) {
     setKelasDiniyah(guru.kelas || '');
 
     const autoGender = getGenderFromKelas(guru.kelas);
-    if (autoGender) setJenisKelamin(autoGender);
+    setJenisKelamin(autoGender || (derivedTingkat === 'mi' ? 'L/P' : 'L'));
 
     if (guru.kontak && !nomorWA) {
       setNomorWA(normalizePhoneLocal08(guru.kontak));
@@ -334,7 +334,8 @@ export default function RegistrationForm({ onSubmitSuccess }) {
     if (waliInputRef.current) waliInputRef.current.focus();
   };
 
-  const isPutriClass = jenisKelamin === 'P' || (kelasDiniyah || '').toLowerCase().includes('putri');
+  const isMixedClass = tingkat === 'mi' || (Boolean(kelasDiniyah) && getGenderFromKelas(kelasDiniyah) === null);
+  const isPutriClass = !isMixedClass && (jenisKelamin === 'P' || (kelasDiniyah || '').toLowerCase().includes('putri'));
 
   // Kumpulkan Seluruh Delegasi Santri Aktif
   const allDelegates = useMemo(() => {
@@ -1458,7 +1459,7 @@ export default function RegistrationForm({ onSubmitSuccess }) {
         kelasKategori: kelasDiniyah,
         detailCabang: item.detailCabang || '',
         catatan: item.catatan || '',
-        jenisKelamin: jenisKelamin
+        jenisKelamin: item.cabangId === 'mi_adzan' ? 'L' : (isMixedClass ? 'L/P' : jenisKelamin)
       }));
 
       const result = await saveBatchRegistrations(santriPayloadList, metadata);
@@ -1784,13 +1785,20 @@ export default function RegistrationForm({ onSubmitSuccess }) {
                             Kelas Diniyah: <strong>{guru.kelas}</strong>
                           </p>
                         </div>
-                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 border ${
-                          (guru.kelas || '').toLowerCase().includes('putri')
+                        {(() => {
+                          const gGender = getGenderFromKelas(guru.kelas);
+                          const badgeClass = gGender === 'P'
                             ? 'bg-rose-50 text-rose-700 border-rose-200'
-                            : 'bg-blue-50 text-blue-700 border-blue-200'
-                        }`}>
-                          {(guru.kelas || '').toLowerCase().includes('putri') ? 'Putri' : 'Putra'}
-                        </span>
+                            : gGender === 'L'
+                            ? 'bg-blue-50 text-blue-700 border-blue-200'
+                            : 'bg-teal-50 text-teal-700 border-teal-200';
+                          const badgeLabel = gGender === 'P' ? 'Putri' : gGender === 'L' ? 'Putra' : 'Putra & Putri';
+                          return (
+                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 border ${badgeClass}`}>
+                              {badgeLabel}
+                            </span>
+                          );
+                        })()}
                       </button>
                     ))}
                   </div>
@@ -1808,11 +1816,13 @@ export default function RegistrationForm({ onSubmitSuccess }) {
                   </div>
                   <span className="text-xs font-bold text-[#075B45] flex-1">Terverifikasi Otomatis</span>
                   <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border shrink-0 ${
-                    isPutriClass
+                    isMixedClass
+                      ? 'bg-teal-50 text-teal-700 border-teal-200'
+                      : isPutriClass
                       ? 'bg-rose-50 text-rose-700 border-rose-200'
                       : 'bg-emerald-100 text-[#075B45] border-emerald-200'
                   }`}>
-                    {isPutriClass ? 'Santri Putri' : 'Santri Putra'}
+                    {isMixedClass ? 'Putra & Putri' : isPutriClass ? 'Santri Putri' : 'Santri Putra'}
                   </span>
                 </div>
                 {/* Info kelas — layout: Kelas Diniyah (full) | Jenjang */}
@@ -1910,9 +1920,13 @@ export default function RegistrationForm({ onSubmitSuccess }) {
                   <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 shrink-0">Kelas Diniyah:</span>
                   <span className="text-xs font-black text-[#075B45]">{kelasDiniyah}</span>
                   <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full border ${
-                    isPutriClass ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-blue-50 text-blue-700 border-blue-200'
+                    isMixedClass
+                      ? 'bg-teal-50 text-teal-700 border-teal-200'
+                      : isPutriClass
+                      ? 'bg-rose-50 text-rose-700 border-rose-200'
+                      : 'bg-blue-50 text-blue-700 border-blue-200'
                   }`}>
-                    {isPutriClass ? 'Putri' : 'Putra'}
+                    {isMixedClass ? 'Putra & Putri' : isPutriClass ? 'Putri' : 'Putra'}
                   </span>
                 </div>
                 {/* Baris wali kelas */}
