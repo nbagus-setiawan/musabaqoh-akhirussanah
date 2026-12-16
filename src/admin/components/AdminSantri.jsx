@@ -205,6 +205,20 @@ export default function AdminSantri({
     return Array.from(new Set([...list, ...fromRegs])).sort((a, b) => a.localeCompare(b, 'id'));
   }, [registrations]);
 
+  // Helper pencocokan tingkat (mendukung pengelompokan MI Kelas 1&2, 3&4, 5&6)
+  const matchTingkatFilter = (item, selectedTingkat) => {
+    if (!selectedTingkat || selectedTingkat === 'ALL') return true;
+    const t = String(item?.Tingkat || '').toLowerCase();
+    const k = String(item?.Kelas_Kategori || '').toLowerCase();
+    const s = selectedTingkat.toLowerCase();
+    const isMi = t === 'mi' || t.includes('tingkat mi');
+    if (s === 'tingkat mi (kelas 1 & 2)') return isMi && /kelas\s*[12]\b/.test(k);
+    if (s === 'tingkat mi (kelas 3 & 4)') return isMi && /kelas\s*[34]\b/.test(k);
+    if (s === 'tingkat mi (kelas 5 & 6)') return isMi && /kelas\s*[56]\b/.test(k);
+    if (s === 'tingkat mi') return isMi;
+    return t.includes(s) || s.includes(t);
+  };
+
   // Daftar Opsi Wali Kelas yang relevan dengan Tingkat yang dipilih
   const filteredWaliOptions = useMemo(() => {
     if (filterTingkat === 'ALL') return allWaliKelas;
@@ -212,11 +226,21 @@ export default function AdminSantri({
 
     const master = getWaliKelasList() || [];
     const matchingMaster = master
-      .filter(w => (w.tingkat || '').toLowerCase().includes(tLower) || tLower.includes((w.tingkat || '').toLowerCase()))
+      .filter(w => {
+        if (tLower.startsWith('tingkat mi')) {
+          const k = String(w.kelas || '').toLowerCase();
+          if (w.tingkat !== 'mi') return false;
+          if (tLower.includes('1 & 2')) return /kelas\s*[12]\b/.test(k);
+          if (tLower.includes('3 & 4')) return /kelas\s*[34]\b/.test(k);
+          if (tLower.includes('5 & 6')) return /kelas\s*[56]\b/.test(k);
+          return true;
+        }
+        return (w.tingkat || '').toLowerCase().includes(tLower) || tLower.includes((w.tingkat || '').toLowerCase());
+      })
       .map(w => w.nama);
 
     const matchingRegs = registrations
-      .filter(r => (r.Tingkat || '').toLowerCase().includes(tLower))
+      .filter(r => matchTingkatFilter(r, filterTingkat))
       .map(r => r.Wali_Kelas);
 
     const combined = Array.from(new Set([...matchingMaster, ...matchingRegs])).filter(Boolean).sort((a, b) => a.localeCompare(b, 'id'));
@@ -229,10 +253,18 @@ export default function AdminSantri({
     if (filterWaliKelas !== 'ALL' && newTingkat !== 'ALL') {
       const tLower = newTingkat.toLowerCase();
       const master = getWaliKelasList() || [];
-      const isRelevant = master.some(w => 
-        w.nama === filterWaliKelas && 
-        ((w.tingkat || '').toLowerCase().includes(tLower) || tLower.includes((w.tingkat || '').toLowerCase()))
-      );
+      const isRelevant = master.some(w => {
+        if (w.nama !== filterWaliKelas) return false;
+        if (tLower.startsWith('tingkat mi')) {
+          const k = String(w.kelas || '').toLowerCase();
+          if (w.tingkat !== 'mi') return false;
+          if (tLower.includes('1 & 2')) return /kelas\s*[12]\b/.test(k);
+          if (tLower.includes('3 & 4')) return /kelas\s*[34]\b/.test(k);
+          if (tLower.includes('5 & 6')) return /kelas\s*[56]\b/.test(k);
+          return true;
+        }
+        return (w.tingkat || '').toLowerCase().includes(tLower) || tLower.includes((w.tingkat || '').toLowerCase());
+      });
       if (!isRelevant) {
         setFilterWaliKelas('ALL');
       }
@@ -270,10 +302,7 @@ export default function AdminSantri({
       if (!matchText) return false;
     }
 
-    if (filterTingkat !== 'ALL') {
-      const t = (item.Tingkat || '').toLowerCase();
-      if (!t.includes(filterTingkat.toLowerCase())) return false;
-    }
+    if (!matchTingkatFilter(item, filterTingkat)) return false;
 
     if (filterWaliKelas !== 'ALL') {
       if ((item.Wali_Kelas || '').trim() !== filterWaliKelas.trim()) return false;
@@ -535,7 +564,7 @@ export default function AdminSantri({
           </label>
           <select id="swal-category" style="width: 100%; box-sizing: border-box; padding: 9px 12px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 13px; background-color: #fff;">
             <option value="ALL">Semua Cabang Perlombaan (Global)</option>
-            ${CABANG_LOMBA_LIST.map(c => `<option value="${c.name}">${c.name}</option>`).join('')}
+            ${Array.from(new Set(CABANG_LOMBA_LIST.map(c => c.name))).map(name => `<option value="${name}">${name}</option>`).join('')}
           </select>
         </div>
       `,
@@ -634,11 +663,7 @@ export default function AdminSantri({
       // Hanya cetak santri resmi berstatus Terverifikasi
       let targetSantri = registrations.filter(item => item.Status === 'Terverifikasi');
       if (selectedTingkat && selectedTingkat !== 'ALL') {
-        const tLower = selectedTingkat.toLowerCase();
-        targetSantri = targetSantri.filter(item => 
-          (item.Tingkat || '').toLowerCase().includes(tLower) || 
-          tLower.includes((item.Tingkat || '').toLowerCase())
-        );
+        targetSantri = targetSantri.filter(item => matchTingkatFilter(item, selectedTingkat));
       }
 
       if (selectedCabang && selectedCabang !== 'ALL') {
@@ -1159,10 +1184,14 @@ export default function AdminSantri({
   // Buka Modal Unduh PDF Modern
   const handleOpenDownloadPdfModal = () => {
     if (filterTingkat !== 'ALL') {
-      const match = filterTingkat.toLowerCase().includes('ula') ? 'Tingkat Ula' :
-        filterTingkat.toLowerCase().includes('wustho') ? 'Tingkat Wustho' :
-        filterTingkat.toLowerCase().includes('tingkat mi') ? 'Tingkat MI' :
-        filterTingkat.toLowerCase().includes('mhq') ? 'Tingkat MHQ' : 'ALL';
+      const ft = filterTingkat.toLowerCase();
+      const match = ft.includes('ula') ? 'Tingkat Ula' :
+        ft.includes('wustho') ? 'Tingkat Wustho' :
+        ft === 'tingkat mi (kelas 1 & 2)' ? 'Tingkat MI (Kelas 1 & 2)' :
+        ft === 'tingkat mi (kelas 3 & 4)' ? 'Tingkat MI (Kelas 3 & 4)' :
+        ft === 'tingkat mi (kelas 5 & 6)' ? 'Tingkat MI (Kelas 5 & 6)' :
+        ft.includes('tingkat mi') ? 'Tingkat MI' :
+        ft.includes('mhq') ? 'Tingkat MHQ' : 'ALL';
       setDownloadTingkat(match);
     } else {
       setDownloadTingkat('ALL');
@@ -1182,12 +1211,21 @@ export default function AdminSantri({
     let ula = 0;
     let wustho = 0;
     let mi = 0;
+    let mi12 = 0;
+    let mi34 = 0;
+    let mi56 = 0;
     let mhq = 0;
     verified.forEach(r => {
       const t = (r.Tingkat || '').toLowerCase();
+      const k = (r.Kelas_Kategori || '').toLowerCase();
       if (t.includes('ula')) ula++;
       else if (t.includes('wustho')) wustho++;
-      else if (t === 'mi' || t.includes('tingkat mi')) mi++;
+      else if (t === 'mi' || t.includes('tingkat mi')) {
+        mi++;
+        if (/kelas\s*[12]\b/.test(k)) mi12++;
+        else if (/kelas\s*[34]\b/.test(k)) mi34++;
+        else if (/kelas\s*[56]\b/.test(k)) mi56++;
+      }
       else if (t.includes('mhq')) mhq++;
     });
     return {
@@ -1195,6 +1233,9 @@ export default function AdminSantri({
       ula,
       wustho,
       mi,
+      mi12,
+      mi34,
+      mi56,
       mhq
     };
   }, [registrations]);
@@ -1203,11 +1244,7 @@ export default function AdminSantri({
   const availableCabangOptions = useMemo(() => {
     let pool = registrations.filter(item => item.Status === 'Terverifikasi');
     if (downloadTingkat !== 'ALL') {
-      const tLower = downloadTingkat.toLowerCase();
-      pool = pool.filter(item =>
-        (item.Tingkat || '').toLowerCase().includes(tLower) ||
-        tLower.includes((item.Tingkat || '').toLowerCase())
-      );
+      pool = pool.filter(item => matchTingkatFilter(item, downloadTingkat));
     }
 
     const countsMap = {};
@@ -1227,11 +1264,7 @@ export default function AdminSantri({
   const availableWaliOptions = useMemo(() => {
     let pool = registrations.filter(item => item.Status === 'Terverifikasi');
     if (downloadTingkat !== 'ALL') {
-      const tLower = downloadTingkat.toLowerCase();
-      pool = pool.filter(item =>
-        (item.Tingkat || '').toLowerCase().includes(tLower) ||
-        tLower.includes((item.Tingkat || '').toLowerCase())
-      );
+      pool = pool.filter(item => matchTingkatFilter(item, downloadTingkat));
     }
     if (downloadCabang !== 'ALL') {
       pool = pool.filter(item => isSameCabang(item.Cabang_Lomba, downloadCabang));
@@ -1254,11 +1287,7 @@ export default function AdminSantri({
   const downloadPreviewStats = useMemo(() => {
     let filtered = registrations.filter(item => item.Status === 'Terverifikasi');
     if (downloadTingkat !== 'ALL') {
-      const tLower = downloadTingkat.toLowerCase();
-      filtered = filtered.filter(item =>
-        (item.Tingkat || '').toLowerCase().includes(tLower) ||
-        tLower.includes((item.Tingkat || '').toLowerCase())
-      );
+      filtered = filtered.filter(item => matchTingkatFilter(item, downloadTingkat));
     }
     if (downloadCabang !== 'ALL') {
       filtered = filtered.filter(item => isSameCabang(item.Cabang_Lomba, downloadCabang));
@@ -1489,7 +1518,10 @@ export default function AdminSantri({
               <option value="ALL">Semua Tingkat</option>
               <option value="Ula">Tingkat Ula</option>
               <option value="Wustho">Tingkat Wustho</option>
-              <option value="Tingkat MI">Tingkat MI</option>
+              <option value="Tingkat MI">Tingkat MI (Semua 1 - 6)</option>
+              <option value="Tingkat MI (Kelas 1 & 2)">Tingkat MI (Kelas 1 &amp; 2)</option>
+              <option value="Tingkat MI (Kelas 3 & 4)">Tingkat MI (Kelas 3 &amp; 4)</option>
+              <option value="Tingkat MI (Kelas 5 & 6)">Tingkat MI (Kelas 5 &amp; 6)</option>
               <option value="MHQ">Tingkat MHQ</option>
             </select>
 
@@ -2342,8 +2374,8 @@ export default function AdminSantri({
                     {editForm.Cabang_Lomba && !CABANG_LOMBA_LIST.some(c => c.name === editForm.Cabang_Lomba) && (
                       <option value={editForm.Cabang_Lomba}>{editForm.Cabang_Lomba}</option>
                     )}
-                    {CABANG_LOMBA_LIST.map(c => (
-                      <option key={c.id} value={c.name}>{c.name}</option>
+                    {Array.from(new Set(CABANG_LOMBA_LIST.map(c => c.name))).map(name => (
+                      <option key={name} value={name}>{name}</option>
                     ))}
                   </select>
                 </div>
@@ -2513,7 +2545,16 @@ export default function AdminSantri({
                       Tingkat Wustho (Imrithi s/d Alfiyah) {tingkatStats.wustho > 0 ? `(${tingkatStats.wustho} Peserta)` : '(0 Peserta)'}
                     </option>
                     <option value="Tingkat MI">
-                      Tingkat MI (Kelas 1 - 6) {tingkatStats.mi > 0 ? `(${tingkatStats.mi} Peserta)` : '(0 Peserta)'}
+                      Tingkat MI (Semua Kelas 1 - 6) {tingkatStats.mi > 0 ? `(${tingkatStats.mi} Peserta)` : '(0 Peserta)'}
+                    </option>
+                    <option value="Tingkat MI (Kelas 1 & 2)">
+                      Tingkat MI (Kelas 1 &amp; 2) {tingkatStats.mi12 > 0 ? `(${tingkatStats.mi12} Peserta)` : '(0 Peserta)'}
+                    </option>
+                    <option value="Tingkat MI (Kelas 3 & 4)">
+                      Tingkat MI (Kelas 3 &amp; 4) {tingkatStats.mi34 > 0 ? `(${tingkatStats.mi34} Peserta)` : '(0 Peserta)'}
+                    </option>
+                    <option value="Tingkat MI (Kelas 5 & 6)">
+                      Tingkat MI (Kelas 5 &amp; 6) {tingkatStats.mi56 > 0 ? `(${tingkatStats.mi56} Peserta)` : '(0 Peserta)'}
                     </option>
                     {tingkatStats.mhq > 0 && (
                       <option value="Tingkat MHQ">
