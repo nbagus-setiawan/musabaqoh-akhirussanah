@@ -150,13 +150,14 @@ export default function RegistrationForm({ onSubmitSuccess }) {
     mi_baca_kitab: ['', ''],
     mi_ghorib: ['', '']
   });
+  const [miSlotGenders, setMiSlotGenders] = useState({});
   const [miTahfidzJuz, setMiTahfidzJuz] = useState([
-    { nama: '', juz: 'Juz 30' },
-    { nama: '', juz: 'Juz 30' }
+    { nama: '', juz: 'Juz 30', jk: 'L' },
+    { nama: '', juz: 'Juz 30', jk: 'L' }
   ]);
   const [miPidato, setMiPidato] = useState([
-    { nama: '', nama2: '', bahasa: 'Bahasa Indonesia', jenis: 'perorangan' },
-    { nama: '', nama2: '', bahasa: 'Bahasa Indonesia', jenis: 'perorangan' }
+    { nama: '', nama2: '', bahasa: 'Bahasa Indonesia', jenis: 'perorangan', jk: 'L', jk2: 'L' },
+    { nama: '', nama2: '', bahasa: 'Bahasa Indonesia', jenis: 'perorangan', jk: 'L', jk2: 'L' }
   ]);
 
   // 1. Muat Data Guru, Kelas Diniyah & Pengaturan dari Google Sheets jika tersedia
@@ -228,13 +229,18 @@ export default function RegistrationForm({ onSubmitSuccess }) {
         if (d.ccmRegu) setCcmRegu(d.ccmRegu);
         if (d.kreasiNadzom) setKreasiNadzom(d.kreasiNadzom);
         if (d.miSlots) setMiSlots(prev => ({ ...prev, ...d.miSlots }));
-        if (d.miTahfidzJuz && Array.isArray(d.miTahfidzJuz)) setMiTahfidzJuz(d.miTahfidzJuz);
+        if (d.miSlotGenders) setMiSlotGenders(d.miSlotGenders);
+        if (d.miTahfidzJuz && Array.isArray(d.miTahfidzJuz)) {
+          setMiTahfidzJuz(d.miTahfidzJuz.map(s => ({ nama: s.nama || '', juz: s.juz || 'Juz 30', jk: s.jk || 'L' })));
+        }
         if (d.miPidato && Array.isArray(d.miPidato)) {
           setMiPidato(d.miPidato.map(p => ({
             nama: p.nama || '',
             nama2: p.nama2 || '',
             bahasa: p.bahasa || 'Bahasa Indonesia',
-            jenis: p.jenis || 'perorangan'
+            jenis: p.jenis || 'perorangan',
+            jk: p.jk || 'L',
+            jk2: p.jk2 || 'L'
           })));
         }
         if (d.activeBranchId) setActiveBranchId(d.activeBranchId);
@@ -268,6 +274,7 @@ export default function RegistrationForm({ onSubmitSuccess }) {
         ccmRegu,
         kreasiNadzom,
         miSlots,
+        miSlotGenders,
         miTahfidzJuz,
         miPidato,
         formStage,
@@ -278,7 +285,7 @@ export default function RegistrationForm({ onSubmitSuccess }) {
   }, [
     waliInput, selectedWaliId, tingkat, tingkatName, kelasDiniyah, jenisKelamin, nomorWA,
     mqkSantri, mhnSantri, pidatoSantri, mcSantri, syarhilRegu, tilawahSantri, kaligrafiSantri,
-    mhqSantri, adzanSantri, ccmRegu, kreasiNadzom, miSlots, miTahfidzJuz, miPidato, formStage, activeBranchId
+    mhqSantri, adzanSantri, ccmRegu, kreasiNadzom, miSlots, miSlotGenders, miTahfidzJuz, miPidato, formStage, activeBranchId
   ]);
 
   // Filter saran guru berdasarkan teks yang diketik
@@ -645,7 +652,8 @@ export default function RegistrationForm({ onSubmitSuccess }) {
                   kategoriDetail: `${kelasDiniyah} (${item.bahasa} - Duet)`,
                   detailCabang: item.bahasa,
                   label: `Duet ${idx + 1} (Santri 1) • ${item.bahasa}`,
-                  catatan: `Duet - ${item.bahasa} (Santri 1)`
+                  catatan: `Duet - ${item.bahasa} (Santri 1)`,
+                  jenisKelamin: item.jk || 'L'
                 });
               }
               if (item.nama2 && item.nama2.trim()) {
@@ -657,7 +665,8 @@ export default function RegistrationForm({ onSubmitSuccess }) {
                   kategoriDetail: `${kelasDiniyah} (${item.bahasa} - Duet)`,
                   detailCabang: item.bahasa,
                   label: `Duet ${idx + 1} (Santri 2) • ${item.bahasa}`,
-                  catatan: `Duet - ${item.bahasa} (Santri 2)`
+                  catatan: `Duet - ${item.bahasa} (Santri 2)`,
+                  jenisKelamin: item.jk2 || 'L'
                 });
               }
             } else if (item.nama && item.nama.trim()) {
@@ -669,7 +678,8 @@ export default function RegistrationForm({ onSubmitSuccess }) {
                 kategoriDetail: `${kelasDiniyah} (${item.bahasa})`,
                 detailCabang: item.bahasa,
                 label: `Santri ${idx + 1} • ${item.bahasa}`,
-                catatan: `Solo - ${item.bahasa}`
+                catatan: `Solo - ${item.bahasa}`,
+                jenisKelamin: item.jk || 'L'
               });
             }
           });
@@ -684,12 +694,14 @@ export default function RegistrationForm({ onSubmitSuccess }) {
                 kategoriDetail: `${kelasDiniyah} (${item.juz})`,
                 detailCabang: item.juz,
                 label: `Santri ${idx + 1} • ${item.juz}`,
-                catatan: item.juz
+                catatan: item.juz,
+                jenisKelamin: item.jk || 'L'
               });
             }
           });
         } else {
           const arr = miSlots[c.id] || [];
+          const gArr = miSlotGenders[c.id] || [];
           arr.forEach((nama, idx) => {
             if (nama && nama.trim()) {
               miList.push({
@@ -700,7 +712,8 @@ export default function RegistrationForm({ onSubmitSuccess }) {
                 kategoriDetail: kelasDiniyah,
                 detailCabang: '',
                 label: `Santri ${idx + 1}`,
-                catatan: ''
+                catatan: '',
+                jenisKelamin: c.id === 'mi_adzan' ? 'L' : (gArr[idx] || 'L')
               });
             }
           });
@@ -713,7 +726,7 @@ export default function RegistrationForm({ onSubmitSuccess }) {
   }, [
     mqkSantri, mhnSantri, pidatoSantri, mcSantri, syarhilRegu, tilawahSantri, 
     kaligrafiSantri, mhqSantri, adzanSantri, ccmRegu, kreasiNadzom, 
-    miSlots, miTahfidzJuz, miPidato, tingkat, kelasDiniyah, isPutriClass
+    miSlots, miSlotGenders, miTahfidzJuz, miPidato, tingkat, kelasDiniyah, isPutriClass
   ]);
 
   // Validasi Aturan Mutlak #2: Batas Maksimal 2 Lomba per Santri (Di luar CCM, Kreasi Nadzom, & MHQ)
@@ -1404,16 +1417,17 @@ export default function RegistrationForm({ onSubmitSuccess }) {
       default:
         if (activeBranchId === 'mi_pidato') {
           setMiPidato([
-            { nama: '', nama2: '', bahasa: 'Bahasa Indonesia', jenis: 'perorangan' },
-            { nama: '', nama2: '', bahasa: 'Bahasa Indonesia', jenis: 'perorangan' }
+            { nama: '', nama2: '', bahasa: 'Bahasa Indonesia', jenis: 'perorangan', jk: 'L', jk2: 'L' },
+            { nama: '', nama2: '', bahasa: 'Bahasa Indonesia', jenis: 'perorangan', jk: 'L', jk2: 'L' }
           ]);
         } else if (activeBranchId === 'mi_tahfidz_juz') {
           setMiTahfidzJuz([
-            { nama: '', juz: 'Juz 30' },
-            { nama: '', juz: 'Juz 30' }
+            { nama: '', juz: 'Juz 30', jk: 'L' },
+            { nama: '', juz: 'Juz 30', jk: 'L' }
           ]);
         } else if (activeBranchId && activeBranchId.startsWith('mi_')) {
           setMiSlots(prev => ({ ...prev, [activeBranchId]: ['', ''] }));
+          setMiSlotGenders(prev => ({ ...prev, [activeBranchId]: ['L', 'L'] }));
         }
         break;
     }
@@ -1426,7 +1440,7 @@ export default function RegistrationForm({ onSubmitSuccess }) {
       return;
     }
     if (allDelegates.length === 0) {
-      setFormError('Belum ada delegasi yang didaftarkan. Harap isi minimal 1 santri.');
+      setFormError('Belum ada delegasi yang diisi atau didaftarkan. Harap isi minimal 1 santri.');
       return;
     }
     if (teamViolations.length > 0) {
@@ -1459,7 +1473,7 @@ export default function RegistrationForm({ onSubmitSuccess }) {
         kelasKategori: kelasDiniyah,
         detailCabang: item.detailCabang || '',
         catatan: item.catatan || '',
-        jenisKelamin: item.cabangId === 'mi_adzan' ? 'L' : (isMixedClass ? 'L/P' : jenisKelamin)
+        jenisKelamin: item.jenisKelamin || (isMixedClass ? 'L' : jenisKelamin)
       }));
 
       const result = await saveBatchRegistrations(santriPayloadList, metadata);
@@ -3084,20 +3098,37 @@ export default function RegistrationForm({ onSubmitSuccess }) {
                           )}
                         </div>
                       </div>
-                      <input
-                        type="text"
-                        placeholder={isDuet ? `Nama santri 1 (Duet ${item.bahasa})...` : `Nama santri (${item.bahasa})...`}
-                        value={item.nama}
-                        onChange={(e) => {
-                          const val = e.target.value.toUpperCase();
-                          setMiPidato(prev => {
-                            const arr = [...prev];
-                            arr[idx] = { ...arr[idx], nama: val };
-                            return arr;
-                          });
-                        }}
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-[#075B45] focus:ring-2 focus:ring-[#075B45]/15 outline-none text-xs sm:text-sm font-semibold uppercase text-slate-900 bg-white"
-                      />
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="text"
+                          placeholder={isDuet ? `Nama santri 1 (Duet ${item.bahasa})...` : `Nama santri (${item.bahasa})...`}
+                          value={item.nama}
+                          onChange={(e) => {
+                            const val = e.target.value.toUpperCase();
+                            setMiPidato(prev => {
+                              const arr = [...prev];
+                              arr[idx] = { ...arr[idx], nama: val };
+                              return arr;
+                            });
+                          }}
+                          className="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-[#075B45] focus:ring-2 focus:ring-[#075B45]/15 outline-none text-xs sm:text-sm font-semibold uppercase text-slate-900 bg-white"
+                        />
+                        <select
+                          value={item.jk || 'L'}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setMiPidato(prev => {
+                              const arr = [...prev];
+                              arr[idx] = { ...arr[idx], jk: val };
+                              return arr;
+                            });
+                          }}
+                          className="bg-white border border-slate-300 rounded-xl px-2.5 py-2.5 text-xs font-bold text-[#075B45] outline-none shrink-0"
+                        >
+                          <option value="L">Putra (L)</option>
+                          <option value="P">Putri (P)</option>
+                        </select>
+                      </div>
                       {notice1 && (
                         <p className={`text-[11px] font-semibold ${notice1.isDanger ? 'text-rose-600' : 'text-blue-600'}`}>
                           {notice1.text}
@@ -3110,20 +3141,37 @@ export default function RegistrationForm({ onSubmitSuccess }) {
                       )}
                       {isDuet && (
                         <>
-                          <input
-                            type="text"
-                            placeholder={`Nama santri 2 (Pasangan Duet ${item.bahasa})...`}
-                            value={item.nama2}
-                            onChange={(e) => {
-                              const val = e.target.value.toUpperCase();
-                              setMiPidato(prev => {
-                                const arr = [...prev];
-                                arr[idx] = { ...arr[idx], nama2: val };
-                                return arr;
-                              });
-                            }}
-                            className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-[#075B45] focus:ring-2 focus:ring-[#075B45]/15 outline-none text-xs sm:text-sm font-semibold uppercase text-slate-900 bg-white"
-                          />
+                          <div className="flex items-center gap-2">
+                            <input
+                              type="text"
+                              placeholder={`Nama santri 2 (Pasangan Duet ${item.bahasa})...`}
+                              value={item.nama2}
+                              onChange={(e) => {
+                                const val = e.target.value.toUpperCase();
+                                setMiPidato(prev => {
+                                  const arr = [...prev];
+                                  arr[idx] = { ...arr[idx], nama2: val };
+                                  return arr;
+                                });
+                              }}
+                              className="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-[#075B45] focus:ring-2 focus:ring-[#075B45]/15 outline-none text-xs sm:text-sm font-semibold uppercase text-slate-900 bg-white"
+                            />
+                            <select
+                              value={item.jk2 || 'L'}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                setMiPidato(prev => {
+                                  const arr = [...prev];
+                                  arr[idx] = { ...arr[idx], jk2: val };
+                                  return arr;
+                                });
+                              }}
+                              className="bg-white border border-slate-300 rounded-xl px-2.5 py-2.5 text-xs font-bold text-[#075B45] outline-none shrink-0"
+                            >
+                              <option value="L">Putra (L)</option>
+                              <option value="P">Putri (P)</option>
+                            </select>
+                          </div>
                           {notice2 && (
                             <p className={`text-[11px] font-semibold ${notice2.isDanger ? 'text-rose-600' : 'text-blue-600'}`}>
                               {notice2.text}
@@ -3136,7 +3184,7 @@ export default function RegistrationForm({ onSubmitSuccess }) {
                 })}
                 <button
                   type="button"
-                  onClick={() => setMiPidato(prev => [...prev, { nama: '', nama2: '', bahasa: 'Bahasa Indonesia', jenis: 'perorangan' }])}
+                  onClick={() => setMiPidato(prev => [...prev, { nama: '', nama2: '', bahasa: 'Bahasa Indonesia', jenis: 'perorangan', jk: 'L', jk2: 'L' }])}
                   className="w-full py-2.5 rounded-xl border-2 border-dashed border-[#075B45]/40 text-[#075B45] font-bold text-xs hover:bg-emerald-50 transition-colors flex items-center justify-center space-x-1.5 cursor-pointer"
                 >
                   <Plus className="w-4 h-4" />
@@ -3152,9 +3200,24 @@ export default function RegistrationForm({ onSubmitSuccess }) {
                   const notice = getStudentCrossNotice(item.nama, activeBranchObj.name);
                   return (
                     <div key={idx} className="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/50 space-y-2">
-                      <div className="flex items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="text-xs font-bold text-slate-900">Peserta #{idx + 1}</span>
                         <div className="flex items-center space-x-2">
+                          <select
+                            value={item.jk || 'L'}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setMiTahfidzJuz(prev => {
+                                const arr = [...prev];
+                                arr[idx] = { ...arr[idx], jk: val };
+                                return arr;
+                              });
+                            }}
+                            className="bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-bold text-[#075B45] outline-none"
+                          >
+                            <option value="L">Putra (L)</option>
+                            <option value="P">Putri (P)</option>
+                          </select>
                           <select
                             value={item.juz}
                             onChange={(e) => {
@@ -3207,7 +3270,7 @@ export default function RegistrationForm({ onSubmitSuccess }) {
                 })}
                 <button
                   type="button"
-                  onClick={() => setMiTahfidzJuz(prev => [...prev, { nama: '', juz: 'Juz 30' }])}
+                  onClick={() => setMiTahfidzJuz(prev => [...prev, { nama: '', juz: 'Juz 30', jk: 'L' }])}
                   className="w-full py-2.5 rounded-xl border-2 border-dashed border-[#075B45]/40 text-[#075B45] font-bold text-xs hover:bg-emerald-50 transition-colors flex items-center justify-center space-x-1.5 cursor-pointer"
                 >
                   <Plus className="w-4 h-4" />
@@ -3226,25 +3289,55 @@ export default function RegistrationForm({ onSubmitSuccess }) {
                 )}
                 {(miSlots[activeBranchId] || ['', '']).map((namaVal, idx) => {
                   const notice = getStudentCrossNotice(namaVal, activeBranchObj.name);
+                  const currentJk = (miSlotGenders[activeBranchId] && miSlotGenders[activeBranchId][idx]) || 'L';
                   return (
                     <div key={idx} className="space-y-1">
-                      <div className="flex items-center justify-between">
+                      <div className="flex items-center justify-between gap-2">
                         <label className="text-xs font-bold text-slate-800 block">
                           Peserta #{idx + 1}
                         </label>
-                        {idx >= 2 && (
-                          <button
-                            type="button"
-                            onClick={() => setMiSlots(prev => ({
-                              ...prev,
-                              [activeBranchId]: (prev[activeBranchId] || ['', '']).filter((_, i) => i !== idx)
-                            }))}
-                            title="Hapus peserta"
-                            className="p-1 text-rose-500 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        )}
+                        <div className="flex items-center space-x-2">
+                          {activeBranchId !== 'mi_adzan' && (
+                            <select
+                              value={currentJk}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                setMiSlotGenders(prev => {
+                                  const len = (miSlots[activeBranchId] || ['', '']).length;
+                                  const arr = Array.from({ length: len }, (_, i) => (prev[activeBranchId]?.[i]) || 'L');
+                                  arr[idx] = val;
+                                  return { ...prev, [activeBranchId]: arr };
+                                });
+                              }}
+                              className="bg-white border border-slate-300 rounded-lg px-2 py-0.5 text-xs font-bold text-[#075B45] outline-none"
+                            >
+                              <option value="L">Putra (L)</option>
+                              <option value="P">Putri (P)</option>
+                            </select>
+                          )}
+                          {idx >= 2 && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setMiSlots(prev => ({
+                                  ...prev,
+                                  [activeBranchId]: (prev[activeBranchId] || ['', '']).filter((_, i) => i !== idx)
+                                }));
+                                setMiSlotGenders(prev => {
+                                  if (!prev[activeBranchId]) return prev;
+                                  return {
+                                    ...prev,
+                                    [activeBranchId]: prev[activeBranchId].filter((_, i) => i !== idx)
+                                  };
+                                });
+                              }}
+                              title="Hapus peserta"
+                              className="p-1 text-rose-500 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          )}
+                        </div>
                       </div>
                       <input
                         type="text"
@@ -3270,10 +3363,18 @@ export default function RegistrationForm({ onSubmitSuccess }) {
                 })}
                 <button
                   type="button"
-                  onClick={() => setMiSlots(prev => ({
-                    ...prev,
-                    [activeBranchId]: [...(prev[activeBranchId] || ['', '']), '']
-                  }))}
+                  onClick={() => {
+                    setMiSlots(prev => ({
+                      ...prev,
+                      [activeBranchId]: [...(prev[activeBranchId] || ['', '']), '']
+                    }));
+                    setMiSlotGenders(prev => {
+                      const len = (miSlots[activeBranchId] || ['', '']).length;
+                      const arr = Array.from({ length: len }, (_, i) => (prev[activeBranchId]?.[i]) || 'L');
+                      arr.push('L');
+                      return { ...prev, [activeBranchId]: arr };
+                    });
+                  }}
                   className="w-full py-2.5 rounded-xl border-2 border-dashed border-[#075B45]/40 text-[#075B45] font-bold text-xs hover:bg-emerald-50 transition-colors flex items-center justify-center space-x-1.5 cursor-pointer"
                 >
                   <Plus className="w-4 h-4" />
