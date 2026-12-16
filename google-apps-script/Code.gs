@@ -169,10 +169,18 @@ const MASTER_USTADZ_24 = [
   ['ust-21', 'UST. NURUL FALAH', 'wustho', 'Alfiyah Awwal Putra', ''],
   ['ust-22', 'UST. AGUS MANSYUR AL-HAMID', 'wustho', 'Alfiyah Awwal Putri', ''],
   ['ust-23', 'UST. IMAM QURTHUBI,S.Pd', 'wustho', 'Alfiyah Tsani Putra', ''],
-  ['ust-24', 'UST. IMAM QUSYAIRI', 'wustho', 'Alfiyah Tsani Putri', '']
+  ['ust-24', 'UST. IMAM QUSYAIRI', 'wustho', 'Alfiyah Tsani Putri', ''],
+
+  // 3. Tingkat MI (6 Wali Kelas 1 - 6)
+  ['ust-25', 'Faiz Nihayatul Mungtaufiqoh', 'mi', 'Kelas 1 MI', ''],
+  ['ust-26', 'Imro\'atul Umamah', 'mi', 'Kelas 2 MI', ''],
+  ['ust-27', 'Agestory Biosa Haikel', 'mi', 'Kelas 3 MI', ''],
+  ['ust-28', 'Maya Mutmainnah', 'mi', 'Kelas 4 MI', ''],
+  ['ust-29', 'Nabila Zazkia Suardy', 'mi', 'Kelas 5 MI', ''],
+  ['ust-30', 'Nila Nur Hikmah', 'mi', 'Kelas 6 MI', '']
 ];
 
-// DATA AWAL MASTER 30 KELAS DINIYAH RESMI
+// DATA AWAL MASTER KELAS DINIYAH RESMI
 const MASTER_TINGKAT_KELAS_30 = [
   // Tingkat Ula (16 Kelas Diniyah)
   ['ula', 'Tingkat Ula', 'Sifir A Putra', 'Tingkat Ula (Santri Putra)'],
@@ -201,6 +209,14 @@ const MASTER_TINGKAT_KELAS_30 = [
   ['wustho', 'Tingkat Wustho', 'Alfiyah Awwal Putri', 'Tingkat Wustho (Santri Putri)'],
   ['wustho', 'Tingkat Wustho', 'Alfiyah Tsani Putra', 'Tingkat Wustho (Santri Putra)'],
   ['wustho', 'Tingkat Wustho', 'Alfiyah Tsani Putri', 'Tingkat Wustho (Santri Putri)'],
+
+  // Tingkat MI (6 Kelas 1 - 6, Putra & Putri Digabung)
+  ['mi', 'Tingkat MI', 'Kelas 1 MI', 'Santri Madrasah Ibtidaiyah'],
+  ['mi', 'Tingkat MI', 'Kelas 2 MI', 'Santri Madrasah Ibtidaiyah'],
+  ['mi', 'Tingkat MI', 'Kelas 3 MI', 'Santri Madrasah Ibtidaiyah'],
+  ['mi', 'Tingkat MI', 'Kelas 4 MI', 'Santri Madrasah Ibtidaiyah'],
+  ['mi', 'Tingkat MI', 'Kelas 5 MI', 'Santri Madrasah Ibtidaiyah'],
+  ['mi', 'Tingkat MI', 'Kelas 6 MI', 'Santri Madrasah Ibtidaiyah'],
 
   // Tingkat MHQ Berdasarkan Juz (6 Kategori)
   ['mhq_juz', 'Tingkat MHQ', '5 Juz', 'Khusus Cabang MHQ Berdasarkan Juz'],
@@ -1669,6 +1685,7 @@ function doPost(e) {
           ula: 'Tingkat Ula',
           wustho: 'Tingkat Wustho',
           ulya: 'Tingkat Ulya',
+          mi: 'Tingkat MI',
           mhq_juz: 'Tingkat MHQ'
         };
         let totalWritten = 0;

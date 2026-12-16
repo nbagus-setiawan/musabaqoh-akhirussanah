@@ -42,6 +42,8 @@ import {
   CABANG_LOMBA_LIST, 
   PILIHAN_BAHASA, 
   PILIHAN_JUZ_MHQ, 
+  PILIHAN_JUZ_TAHFIDZ_MI,
+  getMiKelasNumber,
   getGenderFromKelas,
   MASTER_WALI_KELAS,
   getMqkMaqroByKelas,
@@ -137,6 +139,26 @@ export default function RegistrationForm({ onSubmitSuccess }) {
     catatan: ''
   });
 
+  // 11. Cabang Khusus MI (Kelas 1 - 6): mulai 2 kolom, tanpa batas maksimal
+  const [miSlots, setMiSlots] = useState({
+    mi_fasholatan: ['', ''],
+    mi_doa_harian: ['', ''],
+    mi_mewarnai_kaligrafi: ['', ''],
+    mi_adzan: ['', ''],
+    mi_surat_pendek: ['', ''],
+    mi_tahfidz_surah_pendek: ['', ''],
+    mi_baca_kitab: ['', ''],
+    mi_ghorib: ['', '']
+  });
+  const [miTahfidzJuz, setMiTahfidzJuz] = useState([
+    { nama: '', juz: 'Juz 30' },
+    { nama: '', juz: 'Juz 30' }
+  ]);
+  const [miPidato, setMiPidato] = useState([
+    { nama: '', nama2: '', bahasa: 'Bahasa Indonesia', jenis: 'perorangan' },
+    { nama: '', nama2: '', bahasa: 'Bahasa Indonesia', jenis: 'perorangan' }
+  ]);
+
   // 1. Muat Data Guru, Kelas Diniyah & Pengaturan dari Google Sheets jika tersedia
   useEffect(() => {
     fetchPengaturan().then(cfg => {
@@ -205,6 +227,16 @@ export default function RegistrationForm({ onSubmitSuccess }) {
         if (d.adzanSantri) setAdzanSantri(d.adzanSantri);
         if (d.ccmRegu) setCcmRegu(d.ccmRegu);
         if (d.kreasiNadzom) setKreasiNadzom(d.kreasiNadzom);
+        if (d.miSlots) setMiSlots(prev => ({ ...prev, ...d.miSlots }));
+        if (d.miTahfidzJuz && Array.isArray(d.miTahfidzJuz)) setMiTahfidzJuz(d.miTahfidzJuz);
+        if (d.miPidato && Array.isArray(d.miPidato)) {
+          setMiPidato(d.miPidato.map(p => ({
+            nama: p.nama || '',
+            nama2: p.nama2 || '',
+            bahasa: p.bahasa || 'Bahasa Indonesia',
+            jenis: p.jenis || 'perorangan'
+          })));
+        }
         if (d.activeBranchId) setActiveBranchId(d.activeBranchId);
         if (d.formStage && d.formStage !== 'identity' && d.kelasDiniyah) {
           setFormStage(d.formStage);
@@ -235,6 +267,9 @@ export default function RegistrationForm({ onSubmitSuccess }) {
         adzanSantri,
         ccmRegu,
         kreasiNadzom,
+        miSlots,
+        miTahfidzJuz,
+        miPidato,
         formStage,
         activeBranchId
       };
@@ -243,7 +278,7 @@ export default function RegistrationForm({ onSubmitSuccess }) {
   }, [
     waliInput, selectedWaliId, tingkat, tingkatName, kelasDiniyah, jenisKelamin, nomorWA,
     mqkSantri, mhnSantri, pidatoSantri, mcSantri, syarhilRegu, tilawahSantri, kaligrafiSantri,
-    mhqSantri, adzanSantri, ccmRegu, kreasiNadzom, formStage, activeBranchId
+    mhqSantri, adzanSantri, ccmRegu, kreasiNadzom, miSlots, miTahfidzJuz, miPidato, formStage, activeBranchId
   ]);
 
   // Filter saran guru berdasarkan teks yang diketik
@@ -263,6 +298,7 @@ export default function RegistrationForm({ onSubmitSuccess }) {
       if (list && list.includes(namaKelas)) return tingkatKey;
     }
     const k = namaKelas.toLowerCase();
+    if (k.includes('mi') && k.includes('kelas')) return 'mi';
     if (k.includes('sifir') || k.includes('jurumiyah') || k.includes('ula')) return 'ula';
     if (k.includes('imrithi') || k.includes('alfiyah') || k.includes('wustho')) return 'wustho';
     if (k.includes('juz') || k.includes('mhq')) return 'mhq_juz';
@@ -588,11 +624,95 @@ export default function RegistrationForm({ onSubmitSuccess }) {
       });
     }
 
+    // 11. Cabang Khusus MI (jika tingkat === 'mi')
+    if (tingkat === 'mi') {
+      const miList = [];
+      const miKelasNum = getMiKelasNumber(kelasDiniyah);
+      const miAllowedBranches = CABANG_LOMBA_LIST.filter(
+        c => c.tingkatAllowed.includes('mi') && (!c.miKelasAllowed || !miKelasNum || c.miKelasAllowed.includes(miKelasNum))
+      );
+      miAllowedBranches.forEach(c => {
+        if (c.type === 'mi_pidato') {
+          miPidato.forEach((item, idx) => {
+            if (item.jenis === 'duet') {
+              if (item.nama && item.nama.trim()) {
+                miList.push({
+                  cabangId: c.id,
+                  cabangLomba: c.name,
+                  namaSantri: item.nama.trim().toUpperCase(),
+                  kelasDiniyah: kelasDiniyah,
+                  kategoriDetail: `${kelasDiniyah} (${item.bahasa} - Duet)`,
+                  detailCabang: item.bahasa,
+                  label: `Duet ${idx + 1} (Santri 1) • ${item.bahasa}`,
+                  catatan: `Duet - ${item.bahasa} (Santri 1)`
+                });
+              }
+              if (item.nama2 && item.nama2.trim()) {
+                miList.push({
+                  cabangId: c.id,
+                  cabangLomba: c.name,
+                  namaSantri: item.nama2.trim().toUpperCase(),
+                  kelasDiniyah: kelasDiniyah,
+                  kategoriDetail: `${kelasDiniyah} (${item.bahasa} - Duet)`,
+                  detailCabang: item.bahasa,
+                  label: `Duet ${idx + 1} (Santri 2) • ${item.bahasa}`,
+                  catatan: `Duet - ${item.bahasa} (Santri 2)`
+                });
+              }
+            } else if (item.nama && item.nama.trim()) {
+              miList.push({
+                cabangId: c.id,
+                cabangLomba: c.name,
+                namaSantri: item.nama.trim().toUpperCase(),
+                kelasDiniyah: kelasDiniyah,
+                kategoriDetail: `${kelasDiniyah} (${item.bahasa})`,
+                detailCabang: item.bahasa,
+                label: `Santri ${idx + 1} • ${item.bahasa}`,
+                catatan: `Solo - ${item.bahasa}`
+              });
+            }
+          });
+        } else if (c.type === 'mi_tahfidz_juz') {
+          miTahfidzJuz.forEach((item, idx) => {
+            if (item.nama && item.nama.trim()) {
+              miList.push({
+                cabangId: c.id,
+                cabangLomba: c.name,
+                namaSantri: item.nama.trim().toUpperCase(),
+                kelasDiniyah: kelasDiniyah,
+                kategoriDetail: `${kelasDiniyah} (${item.juz})`,
+                detailCabang: item.juz,
+                label: `Santri ${idx + 1} • ${item.juz}`,
+                catatan: item.juz
+              });
+            }
+          });
+        } else {
+          const arr = miSlots[c.id] || [];
+          arr.forEach((nama, idx) => {
+            if (nama && nama.trim()) {
+              miList.push({
+                cabangId: c.id,
+                cabangLomba: c.name,
+                namaSantri: nama.trim().toUpperCase(),
+                kelasDiniyah: kelasDiniyah,
+                kategoriDetail: kelasDiniyah,
+                detailCabang: '',
+                label: `Santri ${idx + 1}`,
+                catatan: ''
+              });
+            }
+          });
+        }
+      });
+      return miList;
+    }
+
     return list;
   }, [
     mqkSantri, mhnSantri, pidatoSantri, mcSantri, syarhilRegu, tilawahSantri, 
     kaligrafiSantri, mhqSantri, adzanSantri, ccmRegu, kreasiNadzom, 
-    kelasDiniyah, isPutriClass
+    miSlots, miTahfidzJuz, miPidato, tingkat, kelasDiniyah, isPutriClass
   ]);
 
   // Validasi Aturan Mutlak #2: Batas Maksimal 2 Lomba per Santri (Di luar CCM, Kreasi Nadzom, & MHQ)
@@ -656,7 +776,15 @@ export default function RegistrationForm({ onSubmitSuccess }) {
 
   // Data Rangkuman Tiap Cabang Lomba untuk Kartu Hub
   const branchesHubData = useMemo(() => {
-    return CABANG_LOMBA_LIST.map((c, index) => {
+    const miKelasNum = getMiKelasNumber(kelasDiniyah);
+    const filteredList = CABANG_LOMBA_LIST.filter(c => {
+      if (tingkat === 'mi') {
+        return c.tingkatAllowed.includes('mi') && (!c.miKelasAllowed || !miKelasNum || c.miKelasAllowed.includes(miKelasNum));
+      }
+      return c.tingkatAllowed.includes('ula') || c.tingkatAllowed.includes('wustho');
+    });
+
+    return filteredList.map((c, index) => {
       let count = 0;
       let maxLimit = maxQuotaPerCabang;
       let names = [];
@@ -666,17 +794,10 @@ export default function RegistrationForm({ onSubmitSuccess }) {
         isEligible = false;
       }
 
-      switch (c.id) {
-        case 'mqk':
-          names = mqkSantri.filter(n => n.trim()).map(n => n.trim().toUpperCase());
-          count = names.length;
-          break;
-        case 'mhn':
-          names = mhnSantri.filter(n => n.trim()).map(n => n.trim().toUpperCase());
-          count = names.length;
-          break;
-        case 'pidato':
-          pidatoSantri.forEach(s => {
+      if (c.tingkatAllowed.includes('mi')) {
+        maxLimit = null;
+        if (c.type === 'mi_pidato') {
+          miPidato.forEach(s => {
             if (s.jenis === 'duet') {
               const pair = [];
               if (s.nama && s.nama.trim()) pair.push(s.nama.trim().toUpperCase());
@@ -685,86 +806,119 @@ export default function RegistrationForm({ onSubmitSuccess }) {
                 names.push(`Duet (${s.bahasa}): ${pair.join(' & ')}`);
                 count += pair.length;
               }
-            } else {
-              if (s.nama && s.nama.trim()) {
-                names.push(`${s.nama.trim().toUpperCase()} (${s.bahasa})`);
-                count++;
-              }
+            } else if (s.nama && s.nama.trim()) {
+              names.push(`${s.nama.trim().toUpperCase()} (${s.bahasa})`);
+              count++;
             }
           });
-          break;
-        case 'mc':
-          mcSantri.forEach(s => {
-            if (s.jenis === 'duet') {
-              const pair = [];
-              if (s.nama && s.nama.trim()) pair.push(s.nama.trim().toUpperCase());
-              if (s.nama2 && s.nama2.trim()) pair.push(s.nama2.trim().toUpperCase());
-              if (pair.length > 0) {
-                names.push(`Duet (${s.bahasa}): ${pair.join(' & ')}`);
-                count += pair.length;
-              }
-            } else {
-              if (s.nama && s.nama.trim()) {
-                names.push(`${s.nama.trim().toUpperCase()} (${s.bahasa})`);
-                count++;
-              }
-            }
-          });
-          break;
-        case 'syarhil':
-          maxLimit = syarhilRegu.length * 3;
-          syarhilRegu.forEach((r, idx) => {
-            const arr = [];
-            if (r.pensyarah.trim()) arr.push(r.pensyarah.trim().toUpperCase());
-            if (r.tilawah.trim()) arr.push(r.tilawah.trim().toUpperCase());
-            if (r.terjemah.trim()) arr.push(r.terjemah.trim().toUpperCase());
-            if (arr.length > 0) {
-              names.push(`${r.namaRegu || `Regu ${idx + 1}`}: ${arr.join(', ')}`);
-              count += arr.length;
-            }
-          });
-          break;
-        case 'tilawah':
-          names = tilawahSantri.filter(n => n.trim()).map(n => n.trim().toUpperCase());
+        } else if (c.type === 'mi_tahfidz_juz') {
+          names = miTahfidzJuz.filter(s => s.nama.trim()).map(s => `${s.nama.trim().toUpperCase()} (${s.juz})`);
           count = names.length;
-          break;
-        case 'kaligrafi':
-          names = kaligrafiSantri.filter(n => n.trim()).map(n => n.trim().toUpperCase());
+        } else {
+          names = (miSlots[c.id] || []).filter(n => n.trim()).map(n => n.trim().toUpperCase());
           count = names.length;
-          break;
-        case 'mhq':
-          maxLimit = null;
-          names = mhqSantri.filter(s => s.nama.trim()).map(s => `${s.nama.trim().toUpperCase()} (${s.juz})`);
-          count = names.length;
-          break;
-        case 'adzan':
-          if (!isPutriClass) {
-            names = adzanSantri.filter(n => n.trim()).map(n => n.trim().toUpperCase());
+        }
+      } else {
+        switch (c.id) {
+          case 'mqk':
+            names = mqkSantri.filter(n => n.trim()).map(n => n.trim().toUpperCase());
             count = names.length;
-          }
-          break;
-        case 'ccm':
-          maxLimit = ccmRegu.length * 3;
-          ccmRegu.forEach((r, idx) => {
-            const arr = [];
-            if (r.anggota1.trim()) arr.push(r.anggota1.trim().toUpperCase());
-            if (r.anggota2.trim()) arr.push(r.anggota2.trim().toUpperCase());
-            if (r.anggota3.trim()) arr.push(r.anggota3.trim().toUpperCase());
-            if (arr.length > 0) {
-              names.push(`${r.namaRegu || `Regu ${idx + 1}`}: ${arr.join(', ')}`);
-              count += arr.length;
+            break;
+          case 'mhn':
+            names = mhnSantri.filter(n => n.trim()).map(n => n.trim().toUpperCase());
+            count = names.length;
+            break;
+          case 'pidato':
+            pidatoSantri.forEach(s => {
+              if (s.jenis === 'duet') {
+                const pair = [];
+                if (s.nama && s.nama.trim()) pair.push(s.nama.trim().toUpperCase());
+                if (s.nama2 && s.nama2.trim()) pair.push(s.nama2.trim().toUpperCase());
+                if (pair.length > 0) {
+                  names.push(`Duet (${s.bahasa}): ${pair.join(' & ')}`);
+                  count += pair.length;
+                }
+              } else {
+                if (s.nama && s.nama.trim()) {
+                  names.push(`${s.nama.trim().toUpperCase()} (${s.bahasa})`);
+                  count++;
+                }
+              }
+            });
+            break;
+          case 'mc':
+            mcSantri.forEach(s => {
+              if (s.jenis === 'duet') {
+                const pair = [];
+                if (s.nama && s.nama.trim()) pair.push(s.nama.trim().toUpperCase());
+                if (s.nama2 && s.nama2.trim()) pair.push(s.nama2.trim().toUpperCase());
+                if (pair.length > 0) {
+                  names.push(`Duet (${s.bahasa}): ${pair.join(' & ')}`);
+                  count += pair.length;
+                }
+              } else {
+                if (s.nama && s.nama.trim()) {
+                  names.push(`${s.nama.trim().toUpperCase()} (${s.bahasa})`);
+                  count++;
+                }
+              }
+            });
+            break;
+          case 'syarhil':
+            maxLimit = syarhilRegu.length * 3;
+            syarhilRegu.forEach((r, idx) => {
+              const arr = [];
+              if (r.pensyarah.trim()) arr.push(r.pensyarah.trim().toUpperCase());
+              if (r.tilawah.trim()) arr.push(r.tilawah.trim().toUpperCase());
+              if (r.terjemah.trim()) arr.push(r.terjemah.trim().toUpperCase());
+              if (arr.length > 0) {
+                names.push(`${r.namaRegu || `Regu ${idx + 1}`}: ${arr.join(', ')}`);
+                count += arr.length;
+              }
+            });
+            break;
+          case 'tilawah':
+            names = tilawahSantri.filter(n => n.trim()).map(n => n.trim().toUpperCase());
+            count = names.length;
+            break;
+          case 'kaligrafi':
+            names = kaligrafiSantri.filter(n => n.trim()).map(n => n.trim().toUpperCase());
+            count = names.length;
+            break;
+          case 'mhq':
+            maxLimit = null;
+            names = mhqSantri.filter(s => s.nama.trim()).map(s => `${s.nama.trim().toUpperCase()} (${s.juz})`);
+            count = names.length;
+            break;
+          case 'adzan':
+            if (!isPutriClass) {
+              names = adzanSantri.filter(n => n.trim()).map(n => n.trim().toUpperCase());
+              count = names.length;
             }
-          });
-          break;
-        case 'kreasi_nadzom':
-          maxLimit = 1;
-          if (kreasiNadzom.ketua.trim()) {
-            names = [`Ketua: ${kreasiNadzom.ketua.trim().toUpperCase()} (${kreasiNadzom.jumlahAnggota || '-'} Anggota)`];
-            count = 1;
-          }
-          break;
-        default:
-          break;
+            break;
+          case 'ccm':
+            maxLimit = ccmRegu.length * 3;
+            ccmRegu.forEach((r, idx) => {
+              const arr = [];
+              if (r.anggota1.trim()) arr.push(r.anggota1.trim().toUpperCase());
+              if (r.anggota2.trim()) arr.push(r.anggota2.trim().toUpperCase());
+              if (r.anggota3.trim()) arr.push(r.anggota3.trim().toUpperCase());
+              if (arr.length > 0) {
+                names.push(`${r.namaRegu || `Regu ${idx + 1}`}: ${arr.join(', ')}`);
+                count += arr.length;
+              }
+            });
+            break;
+          case 'kreasi_nadzom':
+            maxLimit = 1;
+            if (kreasiNadzom.ketua.trim()) {
+              names = [`Ketua: ${kreasiNadzom.ketua.trim().toUpperCase()} (${kreasiNadzom.jumlahAnggota || '-'} Anggota)`];
+              count = 1;
+            }
+            break;
+          default:
+            break;
+        }
       }
 
       return {
@@ -781,7 +935,7 @@ export default function RegistrationForm({ onSubmitSuccess }) {
   }, [
     mqkSantri, mhnSantri, pidatoSantri, mcSantri, syarhilRegu, tilawahSantri, 
     kaligrafiSantri, mhqSantri, adzanSantri, ccmRegu, kreasiNadzom, 
-    isPutriClass, maxQuotaPerCabang
+    miSlots, miTahfidzJuz, miPidato, tingkat, kelasDiniyah, isPutriClass, maxQuotaPerCabang
   ]);
 
   const totalFilledBranches = branchesHubData.filter(b => b.isFilled).length;
@@ -1055,13 +1209,61 @@ export default function RegistrationForm({ onSubmitSuccess }) {
             : 'Wajib mengisi nama Ketua Regu dan jumlah anggota Kreasi Nadzom, atau klik "Lewati Cabang" jika tanpa delegasi.'
         };
       }
-      default:
+      default: {
+        if (activeBranchId && activeBranchId.startsWith('mi_')) {
+          if (activeBranchId === 'mi_pidato') {
+            let count = 0;
+            let partial = false;
+            miPidato.forEach(item => {
+              if (item.jenis === 'duet') {
+                const n1 = item.nama.trim().length > 0;
+                const n2 = item.nama2.trim().length > 0;
+                if (n1 && n2) count += 2;
+                else if (n1 || n2) { count += 1; partial = true; }
+              } else if (item.nama.trim().length > 0) {
+                count += 1;
+              }
+            });
+            return {
+              isFilled: count > 0,
+              isPartial: partial,
+              count,
+              message: partial
+                ? 'Pasangan duet harus diisi lengkap 2 nama santri.'
+                : count > 0
+                ? `${count} santri Pidato terdaftar.`
+                : 'Wajib mengisi minimal 1 peserta Pidato, atau klik "Lewati Cabang" jika tanpa delegasi.'
+            };
+          }
+          if (activeBranchId === 'mi_tahfidz_juz') {
+            const count = miTahfidzJuz.filter(s => s.nama.trim().length > 0).length;
+            return {
+              isFilled: count > 0,
+              isPartial: false,
+              count,
+              message: count > 0
+                ? `${count} santri Tahfidz terdaftar.`
+                : 'Wajib mengisi minimal 1 nama santri beserta kategori juz, atau klik "Lewati Cabang" jika tanpa delegasi.'
+            };
+          }
+          const arr = miSlots[activeBranchId] || [];
+          const count = arr.filter(s => s.trim().length > 0).length;
+          return {
+            isFilled: count > 0,
+            isPartial: false,
+            count,
+            message: count > 0
+              ? `${count} santri terdaftar.`
+              : 'Wajib mengisi minimal 1 nama santri, atau klik "Lewati Cabang" jika tanpa delegasi.'
+          };
+        }
         return { isFilled: true, isPartial: false, count: 0, message: '' };
+      }
     }
   }, [
     activeBranchId, mqkSantri, mhnSantri, pidatoSantri, mcSantri, syarhilRegu,
     tilawahSantri, kaligrafiSantri, mhqSantri, adzanSantri, ccmRegu,
-    kreasiNadzom, isPutriClass
+    kreasiNadzom, miSlots, miTahfidzJuz, miPidato, isPutriClass
   ]);
 
   // Peringatan sebelum reload/tutup halaman jika ada isian formulir
@@ -1198,7 +1400,21 @@ export default function RegistrationForm({ onSubmitSuccess }) {
       case 'kreasi_nadzom':
         setKreasiNadzom({ ketua: '', jumlahAnggota: '', catatan: '' });
         break;
-      default: break;
+      default:
+        if (activeBranchId === 'mi_pidato') {
+          setMiPidato([
+            { nama: '', nama2: '', bahasa: 'Bahasa Indonesia', jenis: 'perorangan' },
+            { nama: '', nama2: '', bahasa: 'Bahasa Indonesia', jenis: 'perorangan' }
+          ]);
+        } else if (activeBranchId === 'mi_tahfidz_juz') {
+          setMiTahfidzJuz([
+            { nama: '', juz: 'Juz 30' },
+            { nama: '', juz: 'Juz 30' }
+          ]);
+        } else if (activeBranchId && activeBranchId.startsWith('mi_')) {
+          setMiSlots(prev => ({ ...prev, [activeBranchId]: ['', ''] }));
+        }
+        break;
     }
   };
 
@@ -1284,7 +1500,13 @@ export default function RegistrationForm({ onSubmitSuccess }) {
     };
   };
 
-  const activeBranchObj = CABANG_LOMBA_LIST.find(c => c.id === activeBranchId) || CABANG_LOMBA_LIST[0];
+  useEffect(() => {
+    if (eligibleBranches.length > 0 && !eligibleBranches.some(b => b.id === activeBranchId)) {
+      setActiveBranchId(eligibleBranches[0].id);
+    }
+  }, [eligibleBranches, activeBranchId]);
+
+  const activeBranchObj = eligibleBranches.find(c => c.id === activeBranchId) || eligibleBranches[0] || CABANG_LOMBA_LIST[0];
   const mqkMaqro = useMemo(() => getMqkMaqroByKelas(kelasDiniyah), [kelasDiniyah]);
   const mhnMaqro = useMemo(() => getMhnMaqroByKelas(kelasDiniyah), [kelasDiniyah]);
 
@@ -2771,6 +2993,263 @@ export default function RegistrationForm({ onSubmitSuccess }) {
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-[#075B45] focus:ring-2 focus:ring-[#075B45]/15 outline-none text-xs sm:text-sm font-semibold text-slate-900 bg-white resize-none"
                   />
                 </div>
+              </div>
+            )}
+
+            {/* 11. CABANG KHUSUS MI: PIDATO (Solo/Duet + Bahasa, Bebas Tambah) */}
+            {activeBranchId === 'mi_pidato' && (
+              <div className="space-y-3.5">
+                {miPidato.map((item, idx) => {
+                  const isDuet = item.jenis === 'duet';
+                  const notice1 = getStudentCrossNotice(item.nama, 'Pidato');
+                  const notice2 = isDuet ? getStudentCrossNotice(item.nama2, 'Pidato') : null;
+                  return (
+                    <div key={idx} className="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/50 space-y-2.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-slate-900">Peserta Pidato #{idx + 1}</span>
+                        <div className="flex items-center space-x-2">
+                          <div className="inline-flex rounded-lg bg-white border border-slate-300 p-0.5 text-[11px] font-bold">
+                            <button
+                              type="button"
+                              onClick={() => setMiPidato(prev => {
+                                const arr = [...prev];
+                                arr[idx] = { ...arr[idx], jenis: 'perorangan' };
+                                return arr;
+                              })}
+                              className={`px-2 py-0.5 rounded-md cursor-pointer ${!isDuet ? 'bg-[#075B45] text-white' : 'text-slate-600'}`}
+                            >
+                              Solo
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setMiPidato(prev => {
+                                const arr = [...prev];
+                                arr[idx] = { ...arr[idx], jenis: 'duet' };
+                                return arr;
+                              })}
+                              className={`px-2 py-0.5 rounded-md cursor-pointer ${isDuet ? 'bg-[#075B45] text-white' : 'text-slate-600'}`}
+                            >
+                              Duet
+                            </button>
+                          </div>
+                          <select
+                            value={item.bahasa}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setMiPidato(prev => {
+                                const arr = [...prev];
+                                arr[idx] = { ...arr[idx], bahasa: val };
+                                return arr;
+                              });
+                            }}
+                            className="bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-bold text-[#075B45] outline-none"
+                          >
+                            {PILIHAN_BAHASA.map(b => (
+                              <option key={b} value={b}>{b}</option>
+                            ))}
+                          </select>
+                          {idx >= 2 && (
+                            <button
+                              type="button"
+                              onClick={() => setMiPidato(prev => prev.filter((_, i) => i !== idx))}
+                              title="Hapus peserta"
+                              className="p-1 text-rose-500 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                      <input
+                        type="text"
+                        placeholder={isDuet ? `Nama santri 1 (Duet ${item.bahasa})...` : `Nama santri (${item.bahasa})...`}
+                        value={item.nama}
+                        onChange={(e) => {
+                          const val = e.target.value.toUpperCase();
+                          setMiPidato(prev => {
+                            const arr = [...prev];
+                            arr[idx] = { ...arr[idx], nama: val };
+                            return arr;
+                          });
+                        }}
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-[#075B45] focus:ring-2 focus:ring-[#075B45]/15 outline-none text-xs sm:text-sm font-semibold uppercase text-slate-900 bg-white"
+                      />
+                      {notice1 && (
+                        <p className={`text-[11px] font-semibold ${notice1.isDanger ? 'text-rose-600' : 'text-blue-600'}`}>
+                          {notice1.text}
+                        </p>
+                      )}
+                      {isDuet && (
+                        <>
+                          <input
+                            type="text"
+                            placeholder={`Nama santri 2 (Pasangan Duet ${item.bahasa})...`}
+                            value={item.nama2}
+                            onChange={(e) => {
+                              const val = e.target.value.toUpperCase();
+                              setMiPidato(prev => {
+                                const arr = [...prev];
+                                arr[idx] = { ...arr[idx], nama2: val };
+                                return arr;
+                              });
+                            }}
+                            className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-[#075B45] focus:ring-2 focus:ring-[#075B45]/15 outline-none text-xs sm:text-sm font-semibold uppercase text-slate-900 bg-white"
+                          />
+                          {notice2 && (
+                            <p className={`text-[11px] font-semibold ${notice2.isDanger ? 'text-rose-600' : 'text-blue-600'}`}>
+                              {notice2.text}
+                            </p>
+                          )}
+                        </>
+                      )}
+                    </div>
+                  );
+                })}
+                <button
+                  type="button"
+                  onClick={() => setMiPidato(prev => [...prev, { nama: '', nama2: '', bahasa: 'Bahasa Indonesia', jenis: 'perorangan' }])}
+                  className="w-full py-2.5 rounded-xl border-2 border-dashed border-[#075B45]/40 text-[#075B45] font-bold text-xs hover:bg-emerald-50 transition-colors flex items-center justify-center space-x-1.5 cursor-pointer"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>Tambah Peserta Pidato #{miPidato.length + 1}</span>
+                </button>
+              </div>
+            )}
+
+            {/* 12. CABANG KHUSUS MI: TAHFIDZ JUZ 30 DAN JUZ 1-3 */}
+            {activeBranchId === 'mi_tahfidz_juz' && (
+              <div className="space-y-3.5">
+                {miTahfidzJuz.map((item, idx) => {
+                  const notice = getStudentCrossNotice(item.nama, activeBranchObj.name);
+                  return (
+                    <div key={idx} className="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/50 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-slate-900">Peserta #{idx + 1}</span>
+                        <div className="flex items-center space-x-2">
+                          <select
+                            value={item.juz}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setMiTahfidzJuz(prev => {
+                                const arr = [...prev];
+                                arr[idx] = { ...arr[idx], juz: val };
+                                return arr;
+                              });
+                            }}
+                            className="bg-white border border-slate-300 rounded-lg px-2.5 py-1 text-xs font-bold text-[#075B45] outline-none"
+                          >
+                            {PILIHAN_JUZ_TAHFIDZ_MI.map(j => (
+                              <option key={j} value={j}>{j}</option>
+                            ))}
+                          </select>
+                          {idx >= 2 && (
+                            <button
+                              type="button"
+                              onClick={() => setMiTahfidzJuz(prev => prev.filter((_, i) => i !== idx))}
+                              title="Hapus peserta"
+                              className="p-1 text-rose-500 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                      <input
+                        type="text"
+                        placeholder={`Nama santri hafalan (${item.juz})...`}
+                        value={item.nama}
+                        onChange={(e) => {
+                          const val = e.target.value.toUpperCase();
+                          setMiTahfidzJuz(prev => {
+                            const arr = [...prev];
+                            arr[idx] = { ...arr[idx], nama: val };
+                            return arr;
+                          });
+                        }}
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-[#075B45] focus:ring-2 focus:ring-[#075B45]/15 outline-none text-xs sm:text-sm font-semibold uppercase text-slate-900 bg-white"
+                      />
+                      {notice && (
+                        <p className={`text-[11px] font-semibold ${notice.isDanger ? 'text-rose-600' : 'text-blue-600'}`}>
+                          {notice.text}
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
+                <button
+                  type="button"
+                  onClick={() => setMiTahfidzJuz(prev => [...prev, { nama: '', juz: 'Juz 30' }])}
+                  className="w-full py-2.5 rounded-xl border-2 border-dashed border-[#075B45]/40 text-[#075B45] font-bold text-xs hover:bg-emerald-50 transition-colors flex items-center justify-center space-x-1.5 cursor-pointer"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>Tambah Peserta #{miTahfidzJuz.length + 1}</span>
+                </button>
+              </div>
+            )}
+
+            {/* 13. CABANG KHUSUS MI LAINNYA (2 Kolom Awal + Tombol Tambah Peserta) */}
+            {activeBranchId && activeBranchId.startsWith('mi_') && activeBranchId !== 'mi_pidato' && activeBranchId !== 'mi_tahfidz_juz' && (
+              <div className="space-y-3.5">
+                {activeBranchId === 'mi_adzan' && (
+                  <div className="p-2.5 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 text-xs font-semibold">
+                    Catatan: Cabang Adzan khusus untuk santri laki-laki.
+                  </div>
+                )}
+                {(miSlots[activeBranchId] || ['', '']).map((namaVal, idx) => {
+                  const notice = getStudentCrossNotice(namaVal, activeBranchObj.name);
+                  return (
+                    <div key={idx} className="space-y-1">
+                      <div className="flex items-center justify-between">
+                        <label className="text-xs font-bold text-slate-800 block">
+                          Peserta #{idx + 1}
+                        </label>
+                        {idx >= 2 && (
+                          <button
+                            type="button"
+                            onClick={() => setMiSlots(prev => ({
+                              ...prev,
+                              [activeBranchId]: (prev[activeBranchId] || ['', '']).filter((_, i) => i !== idx)
+                            }))}
+                            title="Hapus peserta"
+                            className="p-1 text-rose-500 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
+                      </div>
+                      <input
+                        type="text"
+                        placeholder={`Ketik nama santri ${idx + 1}...`}
+                        value={namaVal}
+                        onChange={(e) => {
+                          const val = e.target.value.toUpperCase();
+                          setMiSlots(prev => {
+                            const arr = [...(prev[activeBranchId] || ['', ''])];
+                            arr[idx] = val;
+                            return { ...prev, [activeBranchId]: arr };
+                          });
+                        }}
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-[#075B45] focus:ring-2 focus:ring-[#075B45]/15 outline-none text-xs sm:text-sm font-semibold uppercase text-slate-900 bg-white"
+                      />
+                      {notice && (
+                        <p className={`text-[11px] font-semibold ${notice.isDanger ? 'text-rose-600' : 'text-blue-600'}`}>
+                          {notice.text}
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
+                <button
+                  type="button"
+                  onClick={() => setMiSlots(prev => ({
+                    ...prev,
+                    [activeBranchId]: [...(prev[activeBranchId] || ['', '']), '']
+                  }))}
+                  className="w-full py-2.5 rounded-xl border-2 border-dashed border-[#075B45]/40 text-[#075B45] font-bold text-xs hover:bg-emerald-50 transition-colors flex items-center justify-center space-x-1.5 cursor-pointer"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>Tambah Peserta #{(miSlots[activeBranchId] || ['', '']).length + 1}</span>
+                </button>
               </div>
             )}
 

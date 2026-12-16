@@ -179,6 +179,16 @@ export default function AdminJuara({ registrations = [], onRefresh }) {
         });
       });
     }
+    // Ambil kelas MI
+    if (filterTingkat === 'ALL' || filterTingkat === 'mi') {
+      (sub.mi || []).forEach(kName => {
+        classesList.push({
+          namaKelas: kName,
+          tingkat: 'mi',
+          gender: getGenderFromKelas(kName)
+        });
+      });
+    }
 
     // Inisialisasi map perolehan poin per kelas
     const pointsMap = {};
@@ -389,6 +399,7 @@ export default function AdminJuara({ registrations = [], onRefresh }) {
     { id: 'ALL', label: 'Semua Tingkat', count: rawKlasemen.length },
     { id: 'ula', label: 'Tingkat Ula', count: rawKlasemen.filter(k => k.tingkatId === 'ula').length },
     { id: 'wustho', label: 'Tingkat Wustho', count: rawKlasemen.filter(k => k.tingkatId === 'wustho').length },
+    { id: 'mi', label: 'Tingkat MI', count: rawKlasemen.filter(k => k.tingkatId === 'mi').length },
     { id: 'ulya', label: 'Tingkat Ulya', count: rawKlasemen.filter(k => k.tingkatId === 'ulya').length }
   ];
 

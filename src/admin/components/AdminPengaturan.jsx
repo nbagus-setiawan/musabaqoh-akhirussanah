@@ -346,6 +346,7 @@ export default function AdminPengaturan({ onRefresh }) {
         ula: 'Tingkat Ula',
         wustho: 'Tingkat Wustho',
         ulya: 'Tingkat Ulya',
+        mi: 'Tingkat MI',
         mhq_juz: 'Tingkat MHQ'
       };
       const rows = [];

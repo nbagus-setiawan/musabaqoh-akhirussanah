@@ -152,6 +152,9 @@ export default function AdminDashboard({
       } else if (rawTingkat.includes('ulya')) {
         tingkatKey = 'ulya';
         tingkatLabel = 'Tingkat Ulya';
+      } else if (rawTingkat === 'mi' || rawTingkat.includes('tingkat mi') || rawTingkat.includes('ibtidaiyah')) {
+        tingkatKey = 'mi';
+        tingkatLabel = 'Tingkat MI';
       } else if (rawTingkat.includes('mhq')) {
         tingkatKey = 'mhq';
         tingkatLabel = 'Tingkat MHQ';
@@ -177,6 +180,7 @@ export default function AdminDashboard({
   const countUlaKelas = complianceMatrix.filter(m => m.tingkatKey === 'ula').length;
   const countWusthoKelas = complianceMatrix.filter(m => m.tingkatKey === 'wustho').length;
   const countUlyaKelas = complianceMatrix.filter(m => m.tingkatKey === 'ulya').length;
+  const countMiKelas = complianceMatrix.filter(m => m.tingkatKey === 'mi').length;
   const countMhqKelas = complianceMatrix.filter(m => m.tingkatKey === 'mhq').length;
 
   const filteredCompliance = useMemo(() => {
@@ -184,6 +188,7 @@ export default function AdminDashboard({
       if (matrixFilter === 'ula') return item.tingkatKey === 'ula';
       if (matrixFilter === 'wustho') return item.tingkatKey === 'wustho';
       if (matrixFilter === 'ulya') return item.tingkatKey === 'ulya';
+      if (matrixFilter === 'mi') return item.tingkatKey === 'mi';
       if (matrixFilter === 'mhq') return item.tingkatKey === 'mhq';
       if (matrixFilter === 'incomplete') return item.status !== 'LENGKAP';
       return true;
@@ -220,6 +225,7 @@ export default function AdminDashboard({
       { key: 'ula', label: 'Tingkat Ula', keyword: 'Tingkat Ula', match: t => t.includes('ula') },
       { key: 'wustho', label: 'Tingkat Wustho', keyword: 'Tingkat Wustho', match: t => t.includes('wustho') },
       { key: 'ulya', label: 'Tingkat Ulya', keyword: 'Tingkat Ulya', match: t => t.includes('ulya') },
+      { key: 'mi', label: 'Tingkat MI', keyword: 'Tingkat MI', match: t => t === 'mi' || t.includes('tingkat mi') || t.includes('ibtidaiyah') },
       { key: 'mhq', label: 'Tingkat MHQ', keyword: 'MHQ', match: t => t.includes('mhq') }
     ];
 
@@ -727,6 +733,19 @@ export default function AdminDashboard({
                 }`}
               >
                 Ulya ({countUlyaKelas})
+              </button>
+            )}
+            {countMiKelas > 0 && (
+              <button
+                type="button"
+                onClick={() => handleFilterChange('mi')}
+                className={`px-2.5 py-1 rounded-lg text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
+                  matrixFilter === 'mi'
+                    ? 'bg-[#075B45] text-white shadow-2xs'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70'
+                }`}
+              >
+                MI ({countMiKelas})
               </button>
             )}
             {countMhqKelas > 0 && (

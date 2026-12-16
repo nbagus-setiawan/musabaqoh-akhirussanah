@@ -212,6 +212,16 @@ export default function AdminTingkatKelas({ registrations = [], onRefresh }) {
           accentBorder: 'border-indigo-200',
           icon: Award
         };
+      case 'mi':
+        return {
+          name: 'Tingkat MI',
+          subName: 'Santri Madrasah Ibtidaiyah (Kelas 1 - 6)',
+          badgeBg: 'bg-teal-50 text-teal-800 border-teal-200/80',
+          dot: 'bg-teal-600',
+          iconBg: 'bg-teal-50 text-teal-800 border border-teal-100',
+          accentBorder: 'border-teal-200',
+          icon: BookOpen
+        };
       case 'mhq_juz':
         return {
           name: 'Tingkat MHQ',

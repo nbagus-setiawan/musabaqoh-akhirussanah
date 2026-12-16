@@ -682,9 +682,10 @@ export default function AdminSantri({
         const s = String(tingkatStr || '').toLowerCase();
         if (s.includes('ula')) return 1;
         if (s.includes('wustho')) return 2;
-        if (s.includes('ulya')) return 3;
-        if (s.includes('mhq')) return 4;
-        return 5;
+        if (s === 'mi' || s.includes('tingkat mi')) return 3;
+        if (s.includes('ulya')) return 4;
+        if (s.includes('mhq')) return 5;
+        return 6;
       };
 
       // Kelompokkan data peserta: Per Cabang dan Per Tingkat
@@ -1152,6 +1153,7 @@ export default function AdminSantri({
     if (filterTingkat !== 'ALL') {
       const match = filterTingkat.toLowerCase().includes('ula') ? 'Tingkat Ula' :
         filterTingkat.toLowerCase().includes('wustho') ? 'Tingkat Wustho' :
+        filterTingkat.toLowerCase().includes('tingkat mi') ? 'Tingkat MI' :
         filterTingkat.toLowerCase().includes('mhq') ? 'Tingkat MHQ' : 'ALL';
       setDownloadTingkat(match);
     } else {
@@ -1171,17 +1173,20 @@ export default function AdminSantri({
     const verified = registrations.filter(r => r.Status === 'Terverifikasi');
     let ula = 0;
     let wustho = 0;
+    let mi = 0;
     let mhq = 0;
     verified.forEach(r => {
       const t = (r.Tingkat || '').toLowerCase();
       if (t.includes('ula')) ula++;
       else if (t.includes('wustho')) wustho++;
+      else if (t === 'mi' || t.includes('tingkat mi')) mi++;
       else if (t.includes('mhq')) mhq++;
     });
     return {
       total: verified.length,
       ula,
       wustho,
+      mi,
       mhq
     };
   }, [registrations]);
@@ -1476,6 +1481,7 @@ export default function AdminSantri({
               <option value="ALL">Semua Tingkat</option>
               <option value="Ula">Tingkat Ula</option>
               <option value="Wustho">Tingkat Wustho</option>
+              <option value="Tingkat MI">Tingkat MI</option>
               <option value="MHQ">Tingkat MHQ</option>
             </select>
 
@@ -2270,6 +2276,7 @@ export default function AdminSantri({
                         const t = String(editForm.Tingkat || '').toLowerCase();
                         if (t.includes('wustho')) return 'Tingkat Wustho';
                         if (t.includes('ulya')) return 'Tingkat Ulya';
+                        if (t === 'mi' || t.includes('tingkat mi')) return 'Tingkat MI';
                         if (t.includes('mhq')) return 'Tingkat MHQ';
                         return 'Tingkat Ula';
                       })()
@@ -2281,6 +2288,8 @@ export default function AdminSantri({
                         ? 'wustho'
                         : lower.includes('ulya')
                         ? 'ulya'
+                        : lower.includes('tingkat mi')
+                        ? 'mi'
                         : lower.includes('mhq')
                         ? 'mhq_juz'
                         : 'ula';
@@ -2296,6 +2305,7 @@ export default function AdminSantri({
                     <option value="Tingkat Ula">Tingkat Ula</option>
                     <option value="Tingkat Wustho">Tingkat Wustho</option>
                     <option value="Tingkat Ulya">Tingkat Ulya</option>
+                    <option value="Tingkat MI">Tingkat MI</option>
                     <option value="Tingkat MHQ">Tingkat MHQ</option>
                   </select>
                 </div>
@@ -2493,6 +2503,9 @@ export default function AdminSantri({
                     </option>
                     <option value="Tingkat Wustho">
                       Tingkat Wustho (Imrithi s/d Alfiyah) {tingkatStats.wustho > 0 ? `(${tingkatStats.wustho} Peserta)` : '(0 Peserta)'}
+                    </option>
+                    <option value="Tingkat MI">
+                      Tingkat MI (Kelas 1 - 6) {tingkatStats.mi > 0 ? `(${tingkatStats.mi} Peserta)` : '(0 Peserta)'}
                     </option>
                     {tingkatStats.mhq > 0 && (
                       <option value="Tingkat MHQ">

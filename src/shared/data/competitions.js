@@ -5,6 +5,7 @@ export const STARTING_QUEUE_NUMBER = 50; // Nomor Urut Pemanggilan dimulai dari 
 export const TINGKAT_LIST = [
   { id: 'ula', name: 'Tingkat Ula', desc: 'Santri Tingkat Ula (Sifir & Jurumiyah)' },
   { id: 'wustho', name: 'Tingkat Wustho', desc: 'Santri Tingkat Wustho (Imrithi & Alfiyah)' },
+  { id: 'mi', name: 'Tingkat MI', desc: 'Santri Madrasah Ibtidaiyah (Kelas 1 - 6)' },
   { id: 'mhq_juz', name: 'Tingkat MHQ', desc: 'Khusus Cabang MHQ Berdasarkan Juz' }
 ];
 
@@ -36,6 +37,14 @@ export const SUB_KELAS_BY_TINGKAT = {
     'Alfiyah Awwal Putri',
     'Alfiyah Tsani Putra',
     'Alfiyah Tsani Putri'
+  ],
+  mi: [
+    'Kelas 1 MI',
+    'Kelas 2 MI',
+    'Kelas 3 MI',
+    'Kelas 4 MI',
+    'Kelas 5 MI',
+    'Kelas 6 MI'
   ],
   mhq_juz: [
     '5 Juz',
@@ -81,6 +90,18 @@ export const PILIHAN_JUZ_MHQ = [
   '25 Juz',
   '30 Juz'
 ];
+
+export const PILIHAN_JUZ_TAHFIDZ_MI = [
+  'Juz 30',
+  'Juz 1',
+  'Juz 2',
+  'Juz 3'
+];
+
+export const getMiKelasNumber = (kelasName = '') => {
+  const m = String(kelasName || '').match(/kelas\s*([1-6])/i);
+  return m ? parseInt(m[1], 10) : null;
+};
 
 // 11 Cabang Perlombaan Resmi Al-Falah Putak (Urutan Sesuai Alur Pendaftaran)
 export const CABANG_LOMBA_LIST = [
@@ -195,6 +216,111 @@ export const CABANG_LOMBA_LIST = [
     description: 'Lomba aransemen & kreasi nadzom pesantren beregu (Format Ketua Tim & Jumlah Anggota).',
     type: 'kreasi_nadzom',
     tatibUrl: '/tatib-kreasi-nadhom-2026.pdf'
+  },
+  // Cabang Lomba Khusus Tingkat MI (Kelas 1 - 6)
+  {
+    id: 'mi_fasholatan',
+    name: 'Lomba Fasholatan',
+    fullName: 'Lomba Fasholatan',
+    tingkatAllowed: ['mi'],
+    miKelasAllowed: [1, 2, 3, 4],
+    description: 'Lomba praktik bacaan dan tata cara sholat (Khusus MI Kelas 1 - 4, Jumlah Peserta Bebas).',
+    type: 'mi_individual',
+    maxSantri: null
+  },
+  {
+    id: 'mi_pidato',
+    name: 'Pidato',
+    fullName: 'Pidato',
+    tingkatAllowed: ['mi'],
+    miKelasAllowed: [3, 4, 5, 6],
+    description: 'Lomba pidato Solo / Duet dengan pilihan Bahasa Indonesia, Arab, atau Inggris (Khusus MI Kelas 3 - 6, Jumlah Peserta Bebas).',
+    type: 'mi_pidato',
+    hasLanguage: true,
+    allowDuet: true,
+    maxSantri: null
+  },
+  {
+    id: 'mi_tahfidz_surah_pendek',
+    name: 'Tahfidz Surah Pendek (Al-Balad - An-Nas)',
+    fullName: 'Tahfidz Surah Pendek (Al-Balad - An-Nas)',
+    tingkatAllowed: ['mi'],
+    miKelasAllowed: [3, 4],
+    description: 'Lomba hafalan surah pendek dari Al-Balad sampai An-Nas (Khusus MI Kelas 3 - 4, Jumlah Peserta Bebas).',
+    type: 'mi_individual',
+    maxSantri: null
+  },
+  {
+    id: 'mi_tahfidz_juz',
+    name: 'Tahfidz Juz 30 dan Juz 1-3',
+    fullName: 'Tahfidz Juz 30 dan Juz 1-3',
+    tingkatAllowed: ['mi'],
+    miKelasAllowed: [5, 6],
+    juzCategories: PILIHAN_JUZ_TAHFIDZ_MI,
+    description: 'Lomba hafalan pilihan kategori Juz 30, Juz 1, Juz 2, atau Juz 3 (Khusus MI Kelas 5 - 6, Jumlah Peserta Bebas).',
+    type: 'mi_tahfidz_juz',
+    maxSantri: null
+  },
+  {
+    id: 'mi_baca_kitab',
+    name: 'Baca Kitab (Santri Mukim)',
+    fullName: 'Baca Kitab (Santri Mukim)',
+    tingkatAllowed: ['mi'],
+    miKelasAllowed: [5, 6],
+    description: 'Lomba baca kitab khusus santri mukim (Khusus MI Kelas 5 - 6, Jumlah Peserta Bebas).',
+    type: 'mi_individual',
+    maxSantri: null
+  },
+  {
+    id: 'mi_doa_harian',
+    name: 'Do\'a Harian',
+    fullName: 'Do\'a Harian',
+    tingkatAllowed: ['mi'],
+    miKelasAllowed: [1, 2, 3, 4],
+    description: 'Lomba hafalan do\'a sehari-hari (Khusus MI Kelas 1 - 4, Jumlah Peserta Bebas).',
+    type: 'mi_individual',
+    maxSantri: null
+  },
+  {
+    id: 'mi_mewarnai_kaligrafi',
+    name: 'Mewarnai Kaligrafi',
+    fullName: 'Mewarnai Kaligrafi',
+    tingkatAllowed: ['mi'],
+    miKelasAllowed: [1, 2],
+    description: 'Lomba mewarnai kaligrafi (Khusus MI Kelas 1 - 2, Jumlah Peserta Bebas).',
+    type: 'mi_individual',
+    maxSantri: null
+  },
+  {
+    id: 'mi_adzan',
+    name: 'Adzan',
+    fullName: 'Adzan',
+    tingkatAllowed: ['mi'],
+    miKelasAllowed: [1, 2, 3, 4, 5, 6],
+    genderExclusive: 'L',
+    description: 'Lomba lantunan adzan khusus santri laki-laki MI (Jumlah Peserta Bebas).',
+    type: 'mi_individual',
+    maxSantri: null
+  },
+  {
+    id: 'mi_surat_pendek',
+    name: 'Surat Pendek At-Takatsur - An-Nas',
+    fullName: 'Surat Pendek At-Takatsur - An-Nas',
+    tingkatAllowed: ['mi'],
+    miKelasAllowed: [1, 2],
+    description: 'Lomba hafalan surat pendek At-Takatsur sampai An-Nas (Khusus MI Kelas 1 - 2, Jumlah Peserta Bebas).',
+    type: 'mi_individual',
+    maxSantri: null
+  },
+  {
+    id: 'mi_ghorib',
+    name: 'Lomba Ghorib',
+    fullName: 'Lomba Ghorib',
+    tingkatAllowed: ['mi'],
+    miKelasAllowed: [5, 6],
+    description: 'Lomba bacaan ghoribul Qur\'an (Khusus MI Kelas 5 - 6, Jumlah Peserta Bebas).',
+    type: 'mi_individual',
+    maxSantri: null
   }
 ];
 
@@ -223,7 +349,13 @@ export const MASTER_WALI_KELAS = [
   { id: "ust-21", nama: "UST. NURUL FALAH", tingkat: "wustho", kelas: "Alfiyah Awwal Putra", kontak: "" },
   { id: "ust-22", nama: "UST. AGUS MANSYUR AL-HAMID", tingkat: "wustho", kelas: "Alfiyah Awwal Putri", kontak: "" },
   { id: "ust-23", nama: "UST. IMAM QURTHUBI,S.Pd", tingkat: "wustho", kelas: "Alfiyah Tsani Putra", kontak: "" },
-  { id: "ust-24", nama: "UST. IMAM QUSYAIRI", tingkat: "wustho", kelas: "Alfiyah Tsani Putri", kontak: "" }
+  { id: "ust-24", nama: "UST. IMAM QUSYAIRI", tingkat: "wustho", kelas: "Alfiyah Tsani Putri", kontak: "" },
+  { id: "ust-25", nama: "Faiz Nihayatul Mungtaufiqoh", tingkat: "mi", kelas: "Kelas 1 MI", kontak: "" },
+  { id: "ust-26", nama: "Imro'atul Umamah", tingkat: "mi", kelas: "Kelas 2 MI", kontak: "" },
+  { id: "ust-27", nama: "Agestory Biosa Haikel", tingkat: "mi", kelas: "Kelas 3 MI", kontak: "" },
+  { id: "ust-28", nama: "Maya Mutmainnah", tingkat: "mi", kelas: "Kelas 4 MI", kontak: "" },
+  { id: "ust-29", nama: "Nabila Zazkia Suardy", tingkat: "mi", kelas: "Kelas 5 MI", kontak: "" },
+  { id: "ust-30", nama: "Nila Nur Hikmah", tingkat: "mi", kelas: "Kelas 6 MI", kontak: "" }
 ];
 
 // Daftar Berkas Tata Tertib Resmi Musabaqah Akhirussanah 1447 H / 2026 M (Akses Langsung Tanpa Unduh)
