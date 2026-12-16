@@ -163,13 +163,15 @@ export default function BulkWhatsAppDialog({
         const phone08 = normalizePhoneLocal08(item.Nomor_WA);
         const key = `ind-${item.ID_Pendaftaran || idx}-${idx}`;
         const statusText = STATUS_LABEL_MAP[item.Status] || item.Status || 'Terdaftar';
+        const tLower = String(item.Tingkat || '').toLowerCase();
+        const isMiItem = tLower === 'mi' || tLower.includes('tingkat mi');
         const message =
           `Assalamu'alaikum Warahmatullahi Wabarakatuh.\n` +
           `Yth. *${item.Wali_Kelas || 'Wali Kelas'}* / Ananda *${item.Nama_Lengkap || item.Nama_Santri}*\n\n` +
           `Informasi Penerimaan Peserta *Musabaqah Akhirussanah 2026* YPPS Al-Falah Putak:\n` +
           `- ID Pendaftaran: ${item.ID_Pendaftaran || '-'}\n` +
           `- Nama Santri: *${item.Nama_Lengkap || item.Nama_Santri || '-'}*\n` +
-          `- Kelas Diniyah: ${item.Tingkat || '-'} - ${item.Kelas_Kategori || item.Kelas_Diniyah || '-'}\n` +
+          `- ${isMiItem ? 'Kelas Madrasah Ibtidaiyah' : 'Kelas Diniyah'}: ${item.Tingkat || '-'} - ${item.Kelas_Kategori || item.Kelas_Diniyah || '-'}\n` +
           `- Cabang Lomba: ${item.Cabang_Lomba || '-'}\n` +
           `- Status Penerimaan: *${statusText}*\n` +
           `- Nomor Peserta: ${item.Nomor_Urut ? `*${item.Nomor_Urut}*` : '_Belum Diundi_'}\n` +
@@ -219,9 +221,13 @@ export default function BulkWhatsAppDialog({
       if (groupedList.length === 0) return [];
       const blocks = groupedList.map((grp, idx) => {
         const classLabel = Array.from(grp.classes).join(', ') || '-';
+        const isMiGrp = grp.items.some(it => {
+          const tl = String(it.Tingkat || '').toLowerCase();
+          return tl === 'mi' || tl.includes('tingkat mi');
+        });
         const { accepted, pending, rejected, sections } = formatWaliSection(grp.items);
         return (
-          `*${idx + 1}. ${grp.waliName}* (Kelas Diniyah: ${classLabel})\n` +
+          `*${idx + 1}. ${grp.waliName}* (${isMiGrp ? 'Madrasah Ibtidaiyah' : 'Kelas Diniyah'}: ${classLabel})\n` +
           `Ringkasan: Total ${grp.items.length} | Diterima: ${accepted.length}` +
           (pending.length > 0 ? ` | Pending: ${pending.length}` : '') +
           (rejected.length > 0 ? ` | Ditolak: ${rejected.length}` : '') +
@@ -231,7 +237,7 @@ export default function BulkWhatsAppDialog({
 
       const message =
         `Assalamu'alaikum Warahmatullahi Wabarakatuh.\n\n` +
-        `Yth. Bapak/Ibu Ustadz/Ustadzah Wali Kelas Diniyah\n` +
+        `Yth. Bapak/Ibu Ustadz/Ustadzah Wali Kelas Diniyah & Madrasah Ibtidaiyah\n` +
         `Pondok Pesantren YPPS Al-Falah Putak\n\n` +
         `Berikut kami sampaikan *Rekapitulasi Resmi Penerimaan & Nomor Peserta Musabaqah Akhirussanah 2026* (${scopedRegistrations.length} Santri):\n\n` +
         `${blocks.join('\n\n------------------------------\n\n')}\n` +
@@ -256,12 +262,16 @@ export default function BulkWhatsAppDialog({
     // Mode WALI_KELAS: 1 pesan terpadu per Wali Kelas merangkum Diterima (+No.Peserta), Pending, dan Ditolak
     return groupedList.map((grp) => {
       const classLabel = Array.from(grp.classes).join(', ') || '-';
+      const isMiGrp = grp.items.some(it => {
+        const tl = String(it.Tingkat || '').toLowerCase();
+        return tl === 'mi' || tl.includes('tingkat mi');
+      });
       const { accepted, pending, rejected, sections } = formatWaliSection(grp.items);
 
       const message =
         `Assalamu'alaikum Warahmatullahi Wabarakatuh.\n\n` +
         `Kepada Yth. *${grp.waliName}*\n` +
-        `Wali Kelas Diniyah: *${classLabel}*\n\n` +
+        `${isMiGrp ? 'Wali Kelas Madrasah Ibtidaiyah' : 'Wali Kelas Diniyah'}: *${classLabel}*\n\n` +
         `Berikut rangkuman resmi status pendaftaran & penerimaan santri yang Ustadz/Ustadzah daftarkan pada *Musabaqah Akhirussanah 2026* YPPS Al-Falah Putak:\n` +
         `Total Didaftarkan: *${grp.items.length} Santri*` +
         ` (Diterima: ${accepted.length}` +

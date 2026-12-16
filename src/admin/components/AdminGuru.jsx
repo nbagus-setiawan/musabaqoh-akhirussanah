@@ -173,10 +173,11 @@ export default function AdminGuru({
       Swal.fire('Nomor WA Kosong', `Nomor WhatsApp untuk ${guru.nama} belum terdaftar.`, 'warning');
       return;
     }
+    const isMiGuru = guru.tingkat === 'mi' || /kelas\s*[1-6]\s*mi/i.test(guru.kelas || '');
     const pesan =
       `Assalamu'alaikum Warahmatullahi Wabarakatuh.\n\n` +
       `Kepada Yth. *${guru.nama}*\n` +
-      `Wali Kelas Diniyah: *${guru.kelas || '-'}*\n` +
+      `${isMiGuru ? 'Wali Kelas Madrasah Ibtidaiyah' : 'Wali Kelas Diniyah'}: *${guru.kelas || '-'}*\n` +
       `Pondok Pesantren Al-Falah Putak\n\n` +
       `Semoga Ustadz/Ustadzah senantiasa dalam limpahan rahmat dan kesehatan dari Allah SWT.\n\n` +
       `Panitia Pelaksana Musabaqah Akhirussanah 1447 H menyampaikan informasi terkait pendaftaran delegasi santri lomba. Mohon kiranya dapat mengakses portal resmi pendaftaran berikut untuk melengkapi data delegasi kelas binaan panjenengan:\n` +

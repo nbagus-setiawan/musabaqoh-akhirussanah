@@ -304,10 +304,11 @@ export default function AdminDashboard({
       item.totalCount === 0
         ? 'Belum ada santri yang didaftarkan'
         : `Baru terdaftar ${item.totalCount} santri`;
+    const waliRoleLabel = item.tingkatKey === 'mi' ? 'Wali Kelas Madrasah Ibtidaiyah' : 'Wali Kelas Diniyah';
     const msg =
       `Assalamu'alaikum Warahmatullahi Wabarakatuh.\n\n` +
       `Kepada Yth. *${item.nama}*\n` +
-      `Wali Kelas Diniyah: *${item.kelas}*\n` +
+      `${waliRoleLabel}: *${item.kelas}*\n` +
       `Pondok Pesantren Al-Falah Putak\n\n` +
       `Semoga Ustadz/Ustadzah senantiasa dalam limpahan taufiq, rahmat, dan kesehatan dari Allah SWT.\n\n` +
       `Kami dari Panitia Pelaksana menyampaikan pengingat resmi terkait pendaftaran delegasi santri dalam rangka *Musabaqah Akhirussanah 1447 H / 2026 M*.\n\n` +
@@ -350,7 +351,7 @@ export default function AdminDashboard({
     });
 
     let msg = `Assalamu'alaikum Warahmatullahi Wabarakatuh.\n\n`;
-    msg += `Salam ta'dzim kami haturkan kepada segenap Asatidz dan Asatidzah Wali Kelas Diniyah Pondok Pesantren Al-Falah Putak.\n\n`;
+    msg += `Salam ta'dzim kami haturkan kepada segenap Asatidz dan Asatidzah Wali Kelas Diniyah & Madrasah Ibtidaiyah Pondok Pesantren Al-Falah Putak.\n\n`;
     msg += `Semoga para Asatidz dan Asatidzah senantiasa berada dalam lindungan taufiq, rahmat, dan kesehatan dari Allah Subhanahu wa Ta'ala.\n\n`;
     msg += `Izin kami dari Panitia Pelaksana menyampaikan rekapitulasi status pengisian formulir pendaftaran delegasi santri untuk *Musabaqah Akhirussanah 1447 H / 2026 M* (${dateStr}):\n\n`;
 
