@@ -1720,7 +1720,7 @@ export default function RegistrationForm({ onSubmitSuccess }) {
               Identitas Wali Kelas
             </h1>
             <p className="text-[11px] text-emerald-100/80 mt-0.5">
-              Pilih nama Wali Kelas &amp; Kelas Diniyah
+              Pilih nama Wali Kelas &amp; Kelas Diniyah / MI
             </p>
           </div>
 
@@ -1796,7 +1796,7 @@ export default function RegistrationForm({ onSubmitSuccess }) {
                             {guru.nama}
                           </p>
                           <p className="text-[11px] text-slate-500 truncate">
-                            Kelas Diniyah: <strong>{guru.kelas}</strong>
+                            {guru.tingkat === 'mi' || /kelas\s*[1-6]\s*mi/i.test(guru.kelas || '') ? 'Kelas MI' : 'Kelas Diniyah'}: <strong>{guru.kelas}</strong>
                           </p>
                         </div>
                         {(() => {
@@ -1842,7 +1842,9 @@ export default function RegistrationForm({ onSubmitSuccess }) {
                 {/* Info kelas — layout: Kelas Diniyah (full) | Jenjang */}
                 <div className="space-y-1.5">
                   <div className="bg-white px-3 py-2 rounded-xl border border-emerald-150 flex items-center justify-between gap-2">
-                    <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider shrink-0">Kelas Diniyah</span>
+                    <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider shrink-0">
+                      {tingkat === 'mi' ? 'Kelas MI' : 'Kelas Diniyah'}
+                    </span>
                     <strong className="text-slate-900 text-xs font-black text-right">{kelasDiniyah}</strong>
                   </div>
                   <div className="bg-white px-3 py-2 rounded-xl border border-emerald-150 flex items-center justify-between gap-2">
@@ -1931,7 +1933,9 @@ export default function RegistrationForm({ onSubmitSuccess }) {
               <div className="space-y-1.5 min-w-0">
                 {/* Baris kelas: label + nama kelas + badge */}
                 <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 shrink-0">Kelas Diniyah:</span>
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 shrink-0">
+                    {tingkat === 'mi' ? 'Kelas MI:' : 'Kelas Diniyah:'}
+                  </span>
                   <span className="text-xs font-black text-[#075B45]">{kelasDiniyah}</span>
                   <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full border ${
                     isMixedClass
@@ -3501,7 +3505,9 @@ export default function RegistrationForm({ onSubmitSuccess }) {
             <div className="p-3.5 sm:p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200/90 space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <div>
-                  <span className="text-[10px] uppercase font-bold tracking-wider text-slate-400 block">Kelas Diniyah Terdaftar</span>
+                  <span className="text-[10px] uppercase font-bold tracking-wider text-slate-400 block">
+                    {tingkat === 'mi' ? 'Kelas MI Terdaftar' : 'Kelas Diniyah Terdaftar'}
+                  </span>
                   <p className="font-black text-slate-900 text-sm sm:text-base">{kelasDiniyah}</p>
                 </div>
                 <span className="text-[11px] font-black text-[#075B45] bg-white border border-emerald-200 px-3 py-1 rounded-xl shadow-2xs shrink-0">
