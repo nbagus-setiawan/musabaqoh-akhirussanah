@@ -970,11 +970,19 @@ export default function AdminSantri({
           ];
         }
 
+        let displayName = entry.Nama_Lengkap || '-';
+        if (/pidato|mc/i.test(entry.Cabang_Lomba || '') && /(\s*&\s*|\s+DAN\s+)/i.test(displayName)) {
+          const parts = displayName.split(/\s*(?:&|\bDAN\b)\s*/i).map(p => p.trim()).filter(Boolean);
+          if (parts.length === 2) {
+            displayName = `1. ${parts[0]} (Duet 1)\n2. ${parts[1]} (Duet 2)`;
+          }
+        }
+
         return [
           String(no),
           entry.Nomor_Urut ? String(entry.Nomor_Urut) : '-',
           perKelas ? (entry.Cabang_Lomba || '-') : (entry.Kelas_Kategori || entry.Tingkat || '-'),
-          entry.Nama_Lengkap || '-'
+          displayName
         ];
       };
 

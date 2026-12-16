@@ -2376,6 +2376,11 @@ export default function RegistrationForm({ onSubmitSuccess }) {
                               {notice1.text}
                             </p>
                           )}
+                          {/(\s*&\s*|\s+DAN\s+)/i.test(item.nama) && (
+                            <p className="text-[11px] font-semibold text-amber-700">
+                              Saran: Jika berpasangan (2 santri), pilih mode Duet di atas agar nama masing-masing terpisah rapi.
+                            </p>
+                          )}
                         </div>
                       ) : (
                         <div className="space-y-2.5">
@@ -2531,6 +2536,11 @@ export default function RegistrationForm({ onSubmitSuccess }) {
                           {notice1 && (
                             <p className={`text-[11px] font-semibold ${notice1.isDanger ? 'text-rose-600' : 'text-blue-600'}`}>
                               {notice1.text}
+                            </p>
+                          )}
+                          {/(\s*&\s*|\s+DAN\s+)/i.test(item.nama) && (
+                            <p className="text-[11px] font-semibold text-amber-700">
+                              Saran: Jika berpasangan (2 santri), pilih mode Duet di atas agar nama masing-masing terpisah rapi.
                             </p>
                           )}
                         </div>
@@ -3077,6 +3087,11 @@ export default function RegistrationForm({ onSubmitSuccess }) {
                       {notice1 && (
                         <p className={`text-[11px] font-semibold ${notice1.isDanger ? 'text-rose-600' : 'text-blue-600'}`}>
                           {notice1.text}
+                        </p>
+                      )}
+                      {!isDuet && /(\s*&\s*|\s+DAN\s+)/i.test(item.nama) && (
+                        <p className="text-[11px] font-semibold text-amber-700">
+                          Saran: Jika berpasangan (2 santri), pilih mode Duet di atas agar nama masing-masing terpisah rapi.
                         </p>
                       )}
                       {isDuet && (
