@@ -185,11 +185,28 @@ export default function AdminSantri({
     }
   };
 
+  const resolveWaliAndWa = (kelasName) => {
+    const target = String(kelasName || '').trim();
+    const masterWali = (getWaliKelasList() || []).find(w => w.kelas === target);
+    const regWithWa = (data || []).find(
+      r => String(r.Kelas_Diniyah || r.Kelas_Kategori || '').trim() === target && String(r.Nomor_WA || '').trim()
+    );
+    const regAny = regWithWa || (data || []).find(
+      r => String(r.Kelas_Diniyah || r.Kelas_Kategori || '').trim() === target
+    );
+    const wali = masterWali?.nama || regAny?.Wali_Kelas || '';
+    const rawWa = regWithWa?.Nomor_WA || masterWali?.kontak || masterWali?.wa || '';
+    return {
+      wali,
+      wa: rawWa ? normalizePhoneLocal08(rawWa) : ''
+    };
+  };
+
   const handleOpenAddModal = () => {
     const defaultTingkat = 'Tingkat Ula';
     const defaultClasses = subKelasData.ula || [];
     const defaultKelas = defaultClasses[0] || '';
-    const masterWali = (getWaliKelasList() || []).find(w => w.kelas === defaultKelas);
+    const { wali, wa } = resolveWaliAndWa(defaultKelas);
     setAddForm({
       Nama_Lengkap: '',
       Jenis_Kelamin: defaultKelas.toLowerCase().includes('putri') ? 'P' : 'L',
@@ -197,8 +214,8 @@ export default function AdminSantri({
       Kelas_Kategori: defaultKelas,
       Cabang_Lomba: 'MQK',
       Detail_Cabang: '',
-      Wali_Kelas: masterWali?.nama || '',
-      Nomor_WA: masterWali?.kontak ? normalizePhoneLocal08(masterWali.kontak) : '',
+      Wali_Kelas: wali,
+      Nomor_WA: wa,
       Status: 'Terverifikasi',
       Catatan: ''
     });
@@ -2698,9 +2715,9 @@ export default function AdminSantri({
 
       {/* MODAL TAMBAH PENDAFTAR BARU */}
       {isAddModalOpen && (
-        <div className="fixed inset-0 z-100 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade-in">
-          <div className="bg-white rounded-3xl w-full max-w-2xl shadow-2xl border border-gray-100 overflow-hidden flex flex-col max-h-[90vh]">
-            <div className="bg-linear-to-r from-[#075B45] to-[#0A785B] px-6 py-4 flex items-center justify-between text-white shrink-0">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-150">
+          <div className="bg-white rounded-3xl w-full max-w-2xl shadow-2xl border border-slate-100 overflow-hidden flex flex-col max-h-[90vh]">
+            <div className="bg-[#075B45] bg-gradient-to-r from-[#075B45] to-[#0A785B] px-6 py-4 flex items-center justify-between text-white shrink-0">
               <div className="flex items-center space-x-2.5">
                 <UserPlus className="w-5 h-5 text-white" />
                 <div>
@@ -2711,7 +2728,7 @@ export default function AdminSantri({
               <button
                 type="button"
                 onClick={() => !isSavingAdd && setIsAddModalOpen(false)}
-                className="p-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer"
+                className="p-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white transition-colors cursor-pointer"
                 title="Tutup"
               >
                 <X className="w-4 h-4" />
@@ -2721,7 +2738,7 @@ export default function AdminSantri({
             <form onSubmit={handleSaveAdd} className="p-6 overflow-y-auto space-y-4 text-xs sm:text-sm">
               {addError && (
                 <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium flex items-start space-x-2">
-                  <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-red-600" />
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-600" />
                   <span>{addError}</span>
                 </div>
               )}
@@ -2766,14 +2783,15 @@ export default function AdminSantri({
                       };
                       const options = subKelasData?.[keyMap[nextTingkat]] || [];
                       const firstKelas = options[0] || '';
-                      const waliList = getWaliKelasList();
-                      const matchWali = waliList.find((w) => w.kelas === firstKelas);
+                      const { wali, wa } = resolveWaliAndWa(firstKelas);
+                      const lowerKls = firstKelas.toLowerCase();
                       setAddForm({
                         ...addForm,
                         Tingkat: nextTingkat,
                         Kelas_Kategori: firstKelas,
-                        Wali_Kelas: matchWali?.nama || addForm.Wali_Kelas,
-                        Nomor_WA: matchWali?.wa ? normalizePhoneLocal08(matchWali.wa) : addForm.Nomor_WA,
+                        Jenis_Kelamin: lowerKls.includes('putri') ? 'P' : (lowerKls.includes('putra') ? 'L' : addForm.Jenis_Kelamin),
+                        Wali_Kelas: wali,
+                        Nomor_WA: wa,
                       });
                     }}
                     className="w-full px-3 py-2 rounded-xl border border-gray-200 focus:border-[#075B45] outline-none bg-white font-medium"
@@ -2793,13 +2811,14 @@ export default function AdminSantri({
                     value={addForm.Kelas_Kategori}
                     onChange={(e) => {
                       const selectedKelas = e.target.value;
-                      const waliList = getWaliKelasList();
-                      const matchWali = waliList.find((w) => w.kelas === selectedKelas);
+                      const { wali, wa } = resolveWaliAndWa(selectedKelas);
+                      const lowerKls = selectedKelas.toLowerCase();
                       setAddForm({
                         ...addForm,
                         Kelas_Kategori: selectedKelas,
-                        Wali_Kelas: matchWali?.nama || addForm.Wali_Kelas,
-                        Nomor_WA: matchWali?.wa ? normalizePhoneLocal08(matchWali.wa) : addForm.Nomor_WA,
+                        Jenis_Kelamin: lowerKls.includes('putri') ? 'P' : (lowerKls.includes('putra') ? 'L' : addForm.Jenis_Kelamin),
+                        Wali_Kelas: wali,
+                        Nomor_WA: wa,
                       });
                     }}
                     className="w-full px-3 py-2 rounded-xl border border-gray-200 focus:border-[#075B45] outline-none bg-white font-medium"
