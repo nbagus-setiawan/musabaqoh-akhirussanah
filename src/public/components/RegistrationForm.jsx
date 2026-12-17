@@ -747,8 +747,9 @@ export default function RegistrationForm({ onSubmitSuccess }) {
     return map;
   }, [allDelegates]);
 
-  // Santri yang melanggar batas >2 cabang lomba
+  // Santri yang melanggar batas >2 cabang lomba (tidak berlaku untuk Tingkat MI)
   const ruleViolations = useMemo(() => {
+    if (tingkat === 'mi') return [];
     const violations = [];
     Object.entries(studentParticipationMap).forEach(([nama, cabangArr]) => {
       if (cabangArr.length > 2) {
@@ -760,7 +761,7 @@ export default function RegistrationForm({ onSubmitSuccess }) {
       }
     });
     return violations;
-  }, [studentParticipationMap]);
+  }, [studentParticipationMap, tingkat]);
 
   const maxQuotaPerCabang = Math.max(1, parseInt(pengaturan?.KUOTA_PER_CABANG, 10) || 3);
 
@@ -1497,6 +1498,12 @@ export default function RegistrationForm({ onSubmitSuccess }) {
     const clean = studentName.replace(/\s*\(.*?\)\s*/g, '').trim().toUpperCase();
     const otherBranches = (studentParticipationMap[clean] || []).filter(b => b !== currentBranchName);
     if (otherBranches.length === 0) return null;
+    if (tingkat === 'mi') {
+      return {
+        isDanger: false,
+        text: `Info: Santri ini juga terdaftar di ${otherBranches.join(', ')} (Tingkat MI bebas ikut beberapa lomba).`
+      };
+    }
     if (currentBranchName === 'MHQ') {
       return {
         isDanger: false,
