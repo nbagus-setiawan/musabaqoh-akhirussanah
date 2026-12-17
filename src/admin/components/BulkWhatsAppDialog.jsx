@@ -13,7 +13,7 @@ import WhatsAppIcon from '../../shared/components/WhatsAppIcon';
 import { buildWaUrl, normalizePhoneLocal08 } from '../../shared/utils/phone';
 
 const STATUS_LABEL_MAP = {
-  Terverifikasi: 'DITERIMA / TERVERIFIKASI',
+  Terverifikasi: 'TERVERIFIKASI',
   Pending: 'MENUNGGU VERIFIKASI (PENDING)',
   Ditolak: 'TIDAK LOLOS / DITOLAK'
 };
@@ -62,7 +62,7 @@ function formatWaliSection(items) {
       });
       cabBlocks.push(`*${cab}*\n${lines.join('\n')}`);
     });
-    sections.push(`*A. DITERIMA / TERVERIFIKASI (${accepted.length} Santri)*\n\n${cabBlocks.join('\n\n')}`);
+    sections.push(`*A. TERVERIFIKASI (${accepted.length} Santri)*\n\n${cabBlocks.join('\n\n')}`);
   }
 
   if (pending.length > 0) {
@@ -88,7 +88,7 @@ function formatWaliSection(items) {
 
 /**
  * Dialog native <dialog> untuk mengirim WhatsApp massal penerimaan santri.
- * Merangkum seluruh santri binaan per Wali Kelas (Diterima + No. Peserta, Pending, Ditolak)
+ * Merangkum seluruh santri binaan per Wali Kelas (Terverifikasi + No. Peserta, Pending, Ditolak)
  * dalam satu pesan terpadu, maupun 1 pesan rekap gabungan untuk dibagikan ke Grup WA.
  */
 export default function BulkWhatsAppDialog({
@@ -252,7 +252,7 @@ export default function BulkWhatsAppDialog({
         const { accepted, pending, rejected, sections } = formatWaliSection(grp.items);
         return (
           `*${idx + 1}. ${grp.waliName}* (${isMiGrp ? 'Madrasah Ibtidaiyah' : 'Kelas Diniyah'}: ${classLabel})\n` +
-          `Ringkasan: Total ${grp.items.length} | Diterima: ${accepted.length}` +
+          `Ringkasan: Total ${grp.items.length} | Terverifikasi: ${accepted.length}` +
           (pending.length > 0 ? ` | Pending: ${pending.length}` : '') +
           (rejected.length > 0 ? ` | Ditolak: ${rejected.length}` : '') +
           `\n${sections.join('\n')}`
@@ -283,7 +283,7 @@ export default function BulkWhatsAppDialog({
       }];
     }
 
-    // Mode WALI_KELAS: 1 pesan terpadu per Wali Kelas merangkum Diterima (+No.Peserta), Pending, dan Ditolak
+    // Mode WALI_KELAS: 1 pesan terpadu per Wali Kelas merangkum Terverifikasi (+No.Peserta), Pending, dan Ditolak
     return groupedList.map((grp) => {
       const classLabel = Array.from(grp.classes).join(', ') || '-';
       const isMiGrp = grp.items.some(it => {
@@ -298,7 +298,7 @@ export default function BulkWhatsAppDialog({
         `${isMiGrp ? 'Wali Kelas Madrasah Ibtidaiyah' : 'Wali Kelas Diniyah'}: *${classLabel}*\n\n` +
         `Berikut rangkuman resmi status pendaftaran & penerimaan santri yang Ustadz/Ustadzah daftarkan pada *Musabaqah Akhirussanah 2026* YPPS Al-Falah Putak:\n` +
         `Total Didaftarkan: *${grp.items.length} Santri*` +
-        ` (Diterima: ${accepted.length}` +
+        ` (Terverifikasi: ${accepted.length}` +
         (pending.length > 0 ? `, Pending: ${pending.length}` : '') +
         (rejected.length > 0 ? `, Ditolak: ${rejected.length}` : '') +
         `)\n\n` +
@@ -312,7 +312,7 @@ export default function BulkWhatsAppDialog({
       return {
         key: grp.key,
         title: grp.waliName,
-        subtitle: `${isMiGrp ? 'Kelas MI' : 'Kelas Diniyah'}: ${classLabel} | Total ${grp.items.length} (Diterima: ${accepted.length}${pending.length ? `, Pending: ${pending.length}` : ''}${rejected.length ? `, Ditolak: ${rejected.length}` : ''})`,
+        subtitle: `${isMiGrp ? 'Kelas MI' : 'Kelas Diniyah'}: ${classLabel} | Total ${grp.items.length} (Terverifikasi: ${accepted.length}${pending.length ? `, Pending: ${pending.length}` : ''}${rejected.length ? `, Ditolak: ${rejected.length}` : ''})`,
         phone08: grp.phone08,
         count: grp.items.length,
         items: grp.items,
@@ -453,8 +453,8 @@ export default function BulkWhatsAppDialog({
                 {selectedIds.size > 0 && (
                   <option value="SELECTED">Santri Terpilih ({selectedIds.size})</option>
                 )}
-                <option value="ALL">Semua Status (Diterima + Pending + Ditolak)</option>
-                <option value="Terverifikasi">Hanya Diterima / Terverifikasi</option>
+                <option value="ALL">Semua Status (Terverifikasi + Pending + Ditolak)</option>
+                <option value="Terverifikasi">Hanya Terverifikasi</option>
                 <option value="Pending">Hanya Menunggu Verifikasi (Pending)</option>
               </select>
             </div>
