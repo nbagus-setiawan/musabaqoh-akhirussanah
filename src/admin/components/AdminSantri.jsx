@@ -188,10 +188,10 @@ export default function AdminSantri({
   const resolveWaliAndWa = (kelasName) => {
     const target = String(kelasName || '').trim();
     const masterWali = (getWaliKelasList() || []).find(w => w.kelas === target);
-    const regWithWa = (data || []).find(
+    const regWithWa = (registrations || []).find(
       r => String(r.Kelas_Diniyah || r.Kelas_Kategori || '').trim() === target && String(r.Nomor_WA || '').trim()
     );
-    const regAny = regWithWa || (data || []).find(
+    const regAny = regWithWa || (registrations || []).find(
       r => String(r.Kelas_Diniyah || r.Kelas_Kategori || '').trim() === target
     );
     const wali = masterWali?.nama || regAny?.Wali_Kelas || '';
