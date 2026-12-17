@@ -119,6 +119,7 @@ export default function AdminSantri({
       Tingkat: item.Tingkat || 'Ula',
       Kelas_Kategori: item.Kelas_Kategori || '',
       Cabang_Lomba: item.Cabang_Lomba || '',
+      Detail_Cabang: item.Detail_Cabang || '',
       Wali_Kelas: item.Wali_Kelas || '',
       Nomor_WA: normalizePhoneLocal08(item.Nomor_WA || ''),
       Nomor_Urut: item.Nomor_Urut || '',
@@ -2541,6 +2542,18 @@ export default function AdminSantri({
                     placeholder="Catatan pendaftaran, dispensasi, dsb..."
                   />
                 </div>
+              </div>
+
+              {/* Row 6: Detail Cabang / Kategori (Bahasa, Duet, Juz, Regu) */}
+              <div className="space-y-1">
+                <label className="font-bold text-slate-700">Detail Cabang / Kategori (Bahasa, Juz, Regu)</label>
+                <input
+                  type="text"
+                  value={editForm.Detail_Cabang || ''}
+                  onChange={(e) => setEditForm(prev => ({ ...prev, Detail_Cabang: e.target.value }))}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-800 focus:border-emerald-700 outline-none bg-slate-50/50 focus:bg-white transition-all"
+                  placeholder="Contoh: Bahasa Indonesia (Duet), 5 Juz, Regu 1, Individu..."
+                />
               </div>
 
               {/* Action Buttons */}
