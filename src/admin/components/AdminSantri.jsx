@@ -40,6 +40,13 @@ import {
 import { CABANG_LOMBA_LIST, isSameCabang } from '../../shared/data/competitions';
 import WhatsAppIcon from '../../shared/components/WhatsAppIcon';
 import { drawOfficialKop } from '../../shared/utils/pdfKop';
+import {
+  buildCabangTingkatLine,
+  buildPesertaDocxBlob,
+  buildAllPesertaZipBlob,
+  sanitizeFilePart,
+  triggerBlobDownload
+} from '../../shared/utils/pesertaExport';
 import { buildWaUrl, normalizePhoneLocal08 } from '../../shared/utils/phone';
 import { escapeHtml } from '../../shared/utils/sanitize';
 import BulkWhatsAppDialog from './BulkWhatsAppDialog';
@@ -949,33 +956,11 @@ export default function AdminSantri({
       doc.setTextColor(...textMuted);
       doc.text('Tahun 1447 H / 2026 M', 105, 54.5, { align: 'center' });
 
-      // 3. Kotak Ringkasan Filter (Tingkat, Cabang, Wali Kelas, Jumlah, Tanggal Cetak)
-      const tingkatText = (!selectedTingkat || selectedTingkat === 'ALL')
-        ? 'Semua Tingkat'
-        : selectedTingkat.replace(/tingkat\s*/gi, '').trim();
-      const cabangText = (!selectedCabang || selectedCabang === 'ALL') ? 'Semua Cabang' : selectedCabang;
-      const waliText = (!selectedWali || selectedWali === 'ALL') ? 'Semua Wali Kelas' : selectedWali;
-      const totalSantri = targetSantri.length;
-      const totalUnit = finalOrderedEntries.length;
-      const jumlahText = totalUnit !== totalSantri
-        ? `${totalSantri} santri (${totalUnit} nomor peserta)`
-        : `${totalSantri} santri`;
-
-      const boxY = 58;
-      const drawInfo = (label, value, x, y, labelW, maxW) => {
-        doc.setFont('helvetica', 'normal');
-        doc.setFontSize(9.5);
-        doc.setTextColor(0, 0, 0);
-        doc.text(label, x, y);
-        doc.text(':', x + labelW, y);
-        const lines = doc.splitTextToSize(String(value), maxW);
-        doc.text(lines[0] + (lines.length > 1 ? '...' : ''), x + labelW + 3, y);
-      };
-      const colRight = leftMargin + 86;
-      drawInfo('Tingkat', tingkatText, leftMargin, boxY + 4, 28, 52);
-      drawInfo('Cabang Lomba', cabangText, leftMargin, boxY + 10, 28, 52);
-      drawInfo('Wali Kelas', waliText, colRight, boxY + 4, 28, 62);
-      drawInfo('Jumlah Peserta', jumlahText, colRight, boxY + 10, 28, 62);
+      // 3. Subjudul Ringkas: {Nama Cabang} | {Tingkat}
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(10.5);
+      doc.setTextColor(...emeraldDark);
+      doc.text(buildCabangTingkatLine(selectedCabang, selectedTingkat), 105, 60.5, { align: 'center' });
 
       // 4. Tabel Peserta (1 baris per tim/duet; judul bagian per cabang & tingkat)
       const buildRow = (entry, no) => {
@@ -1077,7 +1062,7 @@ export default function AdminSantri({
       });
 
       autoTable(doc, {
-        startY: boxY + 16,
+        startY: 66,
         margin: { top: 18, left: leftMargin, right: rightMargin, bottom: 20 },
         head: [['NO.', 'NO. PESERTA', perKelas ? 'CABANG LOMBA' : 'KELAS', 'NAMA SANTRI']],
         body: tableRows,
@@ -1326,6 +1311,95 @@ export default function AdminSantri({
     try {
       await generateAndDownloadPdf(downloadTingkat, downloadCabang, downloadWali);
       setIsDownloadModalOpen(false);
+    } finally {
+      setIsDownloading(false);
+    }
+  };
+
+  // Eksekusi Unduh 1 File Word (.docx) sesuai filter saat ini
+  const handleExecuteDownloadWord = async () => {
+    setIsDownloading(true);
+    try {
+      let targetSantri = registrations.filter(item => item.Status === 'Terverifikasi');
+      if (downloadTingkat && downloadTingkat !== 'ALL') {
+        targetSantri = targetSantri.filter(item => matchTingkatFilter(item, downloadTingkat));
+      }
+      if (downloadCabang && downloadCabang !== 'ALL') {
+        targetSantri = targetSantri.filter(item => isSameCabang(item.Cabang_Lomba, downloadCabang));
+      }
+      if (downloadWali && downloadWali !== 'ALL') {
+        const wLower = downloadWali.toLowerCase();
+        targetSantri = targetSantri.filter(item =>
+          (item.Wali_Kelas || '').toLowerCase().includes(wLower) ||
+          wLower.includes((item.Wali_Kelas || '').toLowerCase())
+        );
+      }
+      if (targetSantri.length === 0) {
+        Swal.fire({ icon: 'info', title: 'Tidak Ada Data Terverifikasi', confirmButtonColor: '#065f46' });
+        return;
+      }
+
+      const blob = await buildPesertaDocxBlob({
+        targetSantri,
+        selectedTingkat: downloadTingkat,
+        selectedCabang: downloadCabang
+      });
+      const cabangPart = (!downloadCabang || downloadCabang === 'ALL') ? 'Semua Cabang' : sanitizeFilePart(downloadCabang);
+      const tingkatPart = (!downloadTingkat || downloadTingkat === 'ALL') ? 'Semua Tingkat' : sanitizeFilePart(downloadTingkat);
+      triggerBlobDownload(blob, `Peserta ${cabangPart} - ${tingkatPart}.docx`);
+      setIsDownloadModalOpen(false);
+    } catch (err) {
+      Swal.fire({ icon: 'error', title: 'Gagal Membuat File Word', text: err.message, confirmButtonColor: '#dc2626' });
+    } finally {
+      setIsDownloading(false);
+    }
+  };
+
+  // Eksekusi Unduh Semua: 1 folder per Tingkat, 1 file Word bernomor (01. Peserta ...) per Cabang
+  const handleExecuteDownloadAllZip = async () => {
+    setIsDownloading(true);
+    try {
+      Swal.fire({
+        title: 'Menyusun Semua File Word...',
+        text: 'Mengemas file Word terpisah per Tingkat dan Cabang Lomba ke dalam ZIP...',
+        allowOutsideClick: false,
+        didOpen: () => Swal.showLoading()
+      });
+
+      const { zipBlob, totalFiles } = await buildAllPesertaZipBlob({
+        registrations,
+        selectedTingkat: downloadTingkat,
+        matchTingkatFilter
+      });
+
+      Swal.hideLoading();
+      Swal.close();
+
+      if (!zipBlob || totalFiles === 0) {
+        Swal.fire({
+          icon: 'info',
+          title: 'Tidak Ada Data Terverifikasi',
+          text: 'Belum ada peserta berstatus Terverifikasi pada tingkat yang dipilih.',
+          confirmButtonColor: '#065f46'
+        });
+        return;
+      }
+
+      const scopeName = (!downloadTingkat || downloadTingkat === 'ALL')
+        ? 'Semua_Tingkat'
+        : sanitizeFilePart(downloadTingkat).replace(/\s+/g, '_');
+      triggerBlobDownload(zipBlob, `Daftar_Peserta_${scopeName}_Word_Musabaqoh_1447H.zip`);
+      setIsDownloadModalOpen(false);
+
+      Swal.fire({
+        icon: 'success',
+        title: 'Berhasil Diunduh!',
+        text: `${totalFiles} file Word (.docx) berhasil dikemas rapi per folder Tingkat ke dalam 1 file ZIP.`,
+        confirmButtonColor: '#065f46'
+      });
+    } catch (err) {
+      Swal.hideLoading();
+      Swal.fire({ icon: 'error', title: 'Gagal Mengemas ZIP Word', text: err.message, confirmButtonColor: '#dc2626' });
     } finally {
       setIsDownloading(false);
     }
@@ -2683,23 +2757,44 @@ export default function AdminSantri({
             </div>
 
             {/* Action Buttons */}
-            <div className="pt-2 flex items-center justify-end space-x-2 border-t border-slate-100">
+            <div className="pt-2 flex flex-wrap items-center justify-end gap-2 border-t border-slate-100">
               <button
                 type="button"
                 onClick={() => setIsDownloadModalOpen(false)}
-                className="px-3.5 py-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 font-semibold text-xs transition-colors cursor-pointer"
+                className="px-3 py-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 font-semibold text-xs transition-colors cursor-pointer"
               >
                 Batal
               </button>
 
               <button
                 type="button"
-                disabled={downloadPreviewCount === 0 || isDownloading}
-                onClick={handleExecuteDownload}
-                className="px-4 py-2 rounded-xl bg-[#054736] hover:bg-[#075B45] active:scale-95 text-white font-bold text-xs shadow-2xs flex items-center space-x-1.5 transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                disabled={isDownloading}
+                onClick={handleExecuteDownloadAllZip}
+                title="Unduh semua cabang sebagai file Word terpisah per Tingkat dalam 1 ZIP"
+                className="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 active:scale-95 text-white font-bold text-xs shadow-2xs flex items-center space-x-1.5 transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5 text-white" />
-                <span>{isDownloading ? 'Menyusun PDF...' : 'Unduh PDF'}</span>
+                <span>Unduh Semua (ZIP Word)</span>
+              </button>
+
+              <button
+                type="button"
+                disabled={downloadPreviewCount === 0 || isDownloading}
+                onClick={handleExecuteDownloadWord}
+                className="px-3.5 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 active:scale-95 text-white font-bold text-xs shadow-2xs flex items-center space-x-1.5 transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5 text-white" />
+                <span>Unduh Word</span>
+              </button>
+
+              <button
+                type="button"
+                disabled={downloadPreviewCount === 0 || isDownloading}
+                onClick={handleExecuteDownload}
+                className="px-3.5 py-2 rounded-xl bg-[#054736] hover:bg-[#075B45] active:scale-95 text-white font-bold text-xs shadow-2xs flex items-center space-x-1.5 transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5 text-white" />
+                <span>{isDownloading ? 'Menyusun...' : 'Unduh PDF'}</span>
               </button>
             </div>
           </div>
