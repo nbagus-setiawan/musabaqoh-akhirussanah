@@ -24,6 +24,12 @@ const SYSTEM_FOOTER_2026 =
 const DEFAULT_EXTRA_NOTE =
   'Nomor Peserta di atas akan dicetak oleh Panitia Musabaqah Akhirussanah 2026 dan dibagikan kepada Wali Kelas setelah proses pencetakan selesai. Apabila terdapat kesalahan penulisan nama santri maupun cabang perlombaan, dimohon untuk segera mengonfirmasikannya kepada Panitia.';
 
+function getShortDetail(s) {
+  const raw = String(s.Detail_Cabang || '').trim();
+  if (!raw || /^individu$/i.test(raw) || /kitab|nadzom|maqro/i.test(raw)) return '';
+  return ` (${raw})`;
+}
+
 function formatWaliSection(items) {
   const accepted = items.filter(s => s.Status === 'Terverifikasi');
   const pending = items.filter(s => (s.Status || 'Pending') === 'Pending');
@@ -32,31 +38,49 @@ function formatWaliSection(items) {
   const sections = [];
 
   if (accepted.length > 0) {
-    const lines = accepted.map((s, i) => {
-      const nama = s.Nama_Lengkap || s.Nama_Santri || '-';
-      const cabang = s.Cabang_Lomba || '-';
-      const noPeserta = s.Nomor_Urut ? `*${s.Nomor_Urut}*` : '_Belum Diundi_';
-      return `${i + 1}. No. Peserta: ${noPeserta} | *${nama}* - Cabang: ${cabang}`;
+    const byCabang = new Map();
+    accepted.forEach((s) => {
+      const cab = String(s.Cabang_Lomba || 'Lainnya').trim();
+      if (!byCabang.has(cab)) byCabang.set(cab, []);
+      byCabang.get(cab).push(s);
     });
-    sections.push(`*A. SANTRI DITERIMA / TERVERIFIKASI (${accepted.length} Santri):*\n${lines.join('\n')}`);
+
+    const cabBlocks = [];
+    byCabang.forEach((list, cab) => {
+      const sorted = [...list].sort((a, b) => {
+        const na = parseInt(String(a.Nomor_Urut || '').replace(/\D/g, ''), 10);
+        const nb = parseInt(String(b.Nomor_Urut || '').replace(/\D/g, ''), 10);
+        if (!Number.isNaN(na) && !Number.isNaN(nb)) return na - nb;
+        if (!Number.isNaN(na)) return -1;
+        if (!Number.isNaN(nb)) return 1;
+        return String(a.Nama_Lengkap || '').localeCompare(String(b.Nama_Lengkap || ''), 'id');
+      });
+      const lines = sorted.map((s, i) => {
+        const nama = s.Nama_Lengkap || s.Nama_Santri || '-';
+        const noPeserta = s.Nomor_Urut ? `*${s.Nomor_Urut}*` : '_Belum Diundi_';
+        return `${i + 1}. ${noPeserta} - ${nama}${getShortDetail(s)}`;
+      });
+      cabBlocks.push(`*${cab}*\n${lines.join('\n')}`);
+    });
+    sections.push(`*A. DITERIMA / TERVERIFIKASI (${accepted.length} Santri)*\n\n${cabBlocks.join('\n\n')}`);
   }
 
   if (pending.length > 0) {
     const lines = pending.map((s, i) => {
       const nama = s.Nama_Lengkap || s.Nama_Santri || '-';
       const cabang = s.Cabang_Lomba || '-';
-      return `${i + 1}. *${nama}* - Cabang: ${cabang} (Status: Pending)`;
+      return `${i + 1}. ${nama} - ${cabang} (Pending)`;
     });
-    sections.push(`*B. SANTRI MENUNGGU VERIFIKASI / PENDING (${pending.length} Santri):*\n${lines.join('\n')}`);
+    sections.push(`*B. MENUNGGU VERIFIKASI (${pending.length} Santri)*\n${lines.join('\n')}`);
   }
 
   if (rejected.length > 0) {
     const lines = rejected.map((s, i) => {
       const nama = s.Nama_Lengkap || s.Nama_Santri || '-';
       const cabang = s.Cabang_Lomba || '-';
-      return `${i + 1}. *${nama}* - Cabang: ${cabang} (Status: Ditolak)`;
+      return `${i + 1}. ${nama} - ${cabang} (Ditolak)`;
     });
-    sections.push(`*C. SANTRI DITOLAK (${rejected.length} Santri):*\n${lines.join('\n')}`);
+    sections.push(`*C. DITOLAK (${rejected.length} Santri)*\n${lines.join('\n')}`);
   }
 
   return { accepted, pending, rejected, sections };
@@ -288,7 +312,7 @@ export default function BulkWhatsAppDialog({
       return {
         key: grp.key,
         title: grp.waliName,
-        subtitle: `Kelas Diniyah: ${classLabel} | Total ${grp.items.length} (Diterima: ${accepted.length}${pending.length ? `, Pending: ${pending.length}` : ''}${rejected.length ? `, Ditolak: ${rejected.length}` : ''})`,
+        subtitle: `${isMiGrp ? 'Kelas MI' : 'Kelas Diniyah'}: ${classLabel} | Total ${grp.items.length} (Diterima: ${accepted.length}${pending.length ? `, Pending: ${pending.length}` : ''}${rejected.length ? `, Ditolak: ${rejected.length}` : ''})`,
         phone08: grp.phone08,
         count: grp.items.length,
         items: grp.items,
@@ -317,7 +341,7 @@ export default function BulkWhatsAppDialog({
     [validRecipients, sentKeys]
   );
 
-  const WA_SAFE_URL_MAX = 2000;
+  const WA_SAFE_URL_MAX = 4500;
 
   const isUrlTooLong = (rec) => {
     if (!rec?.message) return false;
@@ -448,6 +472,7 @@ export default function BulkWhatsAppDialog({
                 <option value="ALL">Semua Tingkat</option>
                 <option value="Ula">Tingkat Ula</option>
                 <option value="Wustho">Tingkat Wustho</option>
+                <option value="Tingkat MI">Tingkat MI</option>
                 <option value="MHQ">Tingkat MHQ</option>
               </select>
             </div>
