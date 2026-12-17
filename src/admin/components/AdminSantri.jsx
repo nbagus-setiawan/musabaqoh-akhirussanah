@@ -663,6 +663,18 @@ export default function AdminSantri({
 
     const emptyNumCount = verifiedList.filter(r => !r.Nomor_Urut || !String(r.Nomor_Urut).trim() || Number(r.Nomor_Urut) <= 0).length;
 
+    let maxNomor = 0;
+    let maxNomorRaw = '';
+    (registrations || []).forEach(r => {
+      const raw = String(r.Nomor_Urut || '').trim();
+      const num = Number(raw);
+      if (raw && !isNaN(num) && num > maxNomor) {
+        maxNomor = num;
+        maxNomorRaw = raw;
+      }
+    });
+    const nextStartNumber = maxNomor > 0 ? maxNomor + 1 : 1;
+
     const { value: formValues } = await Swal.fire({
       title: 'Undi Nomor Peserta',
       html: `
@@ -681,7 +693,12 @@ export default function AdminSantri({
           <label style="display: block; font-weight: 600; margin-bottom: 4px; color: #1e293b;">
             Nomor Peserta Dimulai Dari:
           </label>
-          <input id="swal-start-num" type="number" min="1" value="1" placeholder="Contoh: 1, 50, atau 100" style="width: 100%; box-sizing: border-box; padding: 9px 12px; border-radius: 8px; border: 1px solid #cbd5e1; font-weight: bold; font-family: monospace; font-size: 15px; margin-bottom: 10px;" />
+          <input id="swal-start-num" type="number" min="1" value="${nextStartNumber}" placeholder="Contoh: 1, 50, atau 100" style="width: 100%; box-sizing: border-box; padding: 9px 12px; border-radius: 8px; border: 1px solid #cbd5e1; font-weight: bold; font-family: monospace; font-size: 15px; margin-bottom: 4px;" />
+          <p id="swal-last-info" style="font-size: 11px; color: #0369a1; margin-bottom: 10px;">
+            ${maxNomor > 0
+              ? `Nomor peserta terakhir saat ini: <strong>${maxNomorRaw}</strong> (otomatis lanjut mulai <strong>${nextStartNumber}</strong>)`
+              : 'Belum ada nomor peserta sebelumnya (mulai dari <strong>1</strong>)'}
+          </p>
 
           <label style="display: block; font-weight: 600; margin-bottom: 4px; color: #1e293b;">
             Jumlah Digit Nomor:
@@ -712,9 +729,11 @@ export default function AdminSantri({
       confirmButtonColor: '#065f46',
       cancelButtonColor: '#94a3b8',
       didOpen: () => {
+        const modeEl = document.getElementById('swal-only-empty');
         const startEl = document.getElementById('swal-start-num');
         const digitsEl = document.getElementById('swal-digits');
         const previewEl = document.getElementById('swal-preview');
+        const lastInfoEl = document.getElementById('swal-last-info');
         const renderPreview = () => {
           const s = parseInt(startEl.value, 10);
           const d = parseInt(digitsEl.value, 10) || 1;
@@ -724,6 +743,14 @@ export default function AdminSantri({
           }
           previewEl.textContent = `Contoh nomor: ${[s, s + 1, s + 2].map(n => String(n).padStart(d, '0')).join(', ')}, ...`;
         };
+        modeEl.addEventListener('change', () => {
+          const isOnlyEmpty = modeEl.value === 'true';
+          startEl.value = String(isOnlyEmpty ? nextStartNumber : 1);
+          if (lastInfoEl) {
+            lastInfoEl.style.display = isOnlyEmpty ? 'block' : 'none';
+          }
+          renderPreview();
+        });
         startEl.addEventListener('input', renderPreview);
         digitsEl.addEventListener('change', renderPreview);
         renderPreview();
