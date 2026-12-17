@@ -25,13 +25,15 @@ import {
   Clock,
   Sparkles,
   RefreshCw,
-  UserCheck
+  UserCheck,
+  UserPlus
 } from 'lucide-react';
 import { 
   updateStatus, 
   batchUpdateStatus,
   generateRandomQueueNumbers,
   getWaliKelasList,
+  saveRegistration,
   updateRegistration,
   deleteRegistration,
   getSubKelasByTingkat,
@@ -103,6 +105,23 @@ export default function AdminSantri({
   const [isSavingEdit, setIsSavingEdit] = useState(false);
   const [editError, setEditError] = useState('');
 
+  // Modal Tambah Pendaftar Baru State
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [addForm, setAddForm] = useState({
+    Nama_Lengkap: '',
+    Jenis_Kelamin: 'L',
+    Tingkat: 'Tingkat Ula',
+    Kelas_Kategori: '',
+    Cabang_Lomba: 'MQK',
+    Detail_Cabang: '',
+    Wali_Kelas: '',
+    Nomor_WA: '',
+    Status: 'Terverifikasi',
+    Catatan: ''
+  });
+  const [isSavingAdd, setIsSavingAdd] = useState(false);
+  const [addError, setAddError] = useState('');
+
   const subKelasData = useMemo(() => {
     try {
       return getSubKelasByTingkat();
@@ -163,6 +182,92 @@ export default function AdminSantri({
       setEditError('Gagal menyimpan perubahan: ' + err.message);
     } finally {
       setIsSavingEdit(false);
+    }
+  };
+
+  const handleOpenAddModal = () => {
+    const defaultTingkat = 'Tingkat Ula';
+    const defaultClasses = subKelasData.ula || [];
+    const defaultKelas = defaultClasses[0] || '';
+    const masterWali = (getWaliKelasList() || []).find(w => w.kelas === defaultKelas);
+    setAddForm({
+      Nama_Lengkap: '',
+      Jenis_Kelamin: defaultKelas.toLowerCase().includes('putri') ? 'P' : 'L',
+      Tingkat: defaultTingkat,
+      Kelas_Kategori: defaultKelas,
+      Cabang_Lomba: 'MQK',
+      Detail_Cabang: '',
+      Wali_Kelas: masterWali?.nama || '',
+      Nomor_WA: masterWali?.kontak ? normalizePhoneLocal08(masterWali.kontak) : '',
+      Status: 'Terverifikasi',
+      Catatan: ''
+    });
+    setAddError('');
+    setIsAddModalOpen(true);
+  };
+
+  const handleSaveAdd = async (e) => {
+    e.preventDefault();
+    const namaClean = addForm.Nama_Lengkap.trim().toUpperCase();
+    if (!namaClean) {
+      setAddError('Nama lengkap santri tidak boleh kosong.');
+      return;
+    }
+    if (!addForm.Kelas_Kategori.trim()) {
+      setAddError('Kelas Diniyah / MI wajib dipilih.');
+      return;
+    }
+    if (!addForm.Cabang_Lomba.trim()) {
+      setAddError('Cabang Lomba wajib dipilih.');
+      return;
+    }
+    try {
+      setIsSavingAdd(true);
+      setAddError('');
+      const saved = await saveRegistration({
+        namaSantri: namaClean,
+        jenisKelamin: addForm.Jenis_Kelamin || 'L',
+        tingkat: addForm.Tingkat,
+        kelasKategori: addForm.Kelas_Kategori.trim(),
+        cabangLomba: addForm.Cabang_Lomba.trim(),
+        detailCabang: addForm.Detail_Cabang.trim(),
+        waliKelas: addForm.Wali_Kelas.trim(),
+        nomorWA: normalizePhoneLocal08(addForm.Nomor_WA || ''),
+        status: addForm.Status || 'Terverifikasi',
+        catatan: addForm.Catatan.trim()
+      });
+
+      if (saved?.skipped) {
+        Swal.fire({
+          icon: 'info',
+          title: 'Santri Sudah Terdaftar',
+          text: `${namaClean} pada cabang ${addForm.Cabang_Lomba} (${addForm.Kelas_Kategori}) sudah ada dengan ID ${saved.ID_Pendaftaran}.`,
+          confirmButtonColor: '#065f46'
+        });
+        setIsAddModalOpen(false);
+        return;
+      }
+
+      if (addForm.Status === 'Terverifikasi' && saved?.ID_Pendaftaran) {
+        await updateStatus(saved.ID_Pendaftaran, 'Terverifikasi', {
+          Nama_Santri: namaClean,
+          Cabang_Lomba: addForm.Cabang_Lomba.trim()
+        });
+      }
+
+      Swal.fire({
+        icon: 'success',
+        title: 'Pendaftar Ditambahkan!',
+        text: `${namaClean} (${saved?.ID_Pendaftaran || 'Baru'}) berhasil ditambahkan ke database.`,
+        timer: 2000,
+        showConfirmButton: false
+      });
+      setIsAddModalOpen(false);
+      if (onRefresh) onRefresh();
+    } catch (err) {
+      setAddError('Gagal menambahkan pendaftar: ' + (err?.message || 'Terjadi kesalahan.'));
+    } finally {
+      setIsSavingAdd(false);
     }
   };
 
@@ -1488,8 +1593,18 @@ export default function AdminSantri({
           </div>
         </div>
 
-        {/* Toolbar Aksi (WA Massal, Undi, Unduh PDF) - 1 Baris Rapi di HP */}
+        {/* Toolbar Aksi (Tambah, WA Massal, Undi, Unduh PDF) - 1 Baris Rapi di HP */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={handleOpenAddModal}
+            className="flex-1 sm:flex-none px-3 py-1.5 sm:py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-xs shadow-2xs flex items-center justify-center space-x-1.5 transition-all cursor-pointer whitespace-nowrap"
+            title="Tambah pendaftar santri baru"
+          >
+            <UserPlus className="w-3.5 h-3.5 text-white shrink-0" aria-hidden="true" />
+            <span>Tambah</span>
+          </button>
+
           <button
             type="button"
             onClick={() => setIsBulkWaOpen(true)}
@@ -2576,6 +2691,228 @@ export default function AdminSantri({
                 </button>
               </div>
 
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL TAMBAH PENDAFTAR BARU */}
+      {isAddModalOpen && (
+        <div className="fixed inset-0 z-100 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade-in">
+          <div className="bg-white rounded-3xl w-full max-w-2xl shadow-2xl border border-gray-100 overflow-hidden flex flex-col max-h-[90vh]">
+            <div className="bg-linear-to-r from-[#075B45] to-[#0A785B] px-6 py-4 flex items-center justify-between text-white shrink-0">
+              <div className="flex items-center space-x-2.5">
+                <UserPlus className="w-5 h-5 text-white" />
+                <div>
+                  <h3 className="font-bold text-base leading-tight">Tambah Pendaftar Baru</h3>
+                  <p className="text-[11px] text-emerald-100">Daftarkan peserta santri baru langsung ke sistem</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => !isSavingAdd && setIsAddModalOpen(false)}
+                className="p-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer"
+                title="Tutup"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveAdd} className="p-6 overflow-y-auto space-y-4 text-xs sm:text-sm">
+              {addError && (
+                <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium flex items-start space-x-2">
+                  <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-red-600" />
+                  <span>{addError}</span>
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-bold text-gray-700 mb-1">Nama Lengkap Santri *</label>
+                  <input
+                    type="text"
+                    required
+                    value={addForm.Nama_Lengkap}
+                    onChange={(e) => setAddForm({ ...addForm, Nama_Lengkap: e.target.value.toUpperCase() })}
+                    placeholder="Contoh: AHMAD FAUZI"
+                    className="w-full px-3 py-2 rounded-xl border border-gray-200 focus:border-[#075B45] focus:ring-2 focus:ring-[#075B45]/10 outline-none font-semibold uppercase"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">Jenis Kelamin *</label>
+                  <select
+                    value={addForm.Jenis_Kelamin}
+                    onChange={(e) => setAddForm({ ...addForm, Jenis_Kelamin: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl border border-gray-200 focus:border-[#075B45] outline-none bg-white font-medium"
+                  >
+                    <option value="L">L (Laki-laki / Putra)</option>
+                    <option value="P">P (Perempuan / Putri)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">Tingkat *</label>
+                  <select
+                    value={addForm.Tingkat}
+                    onChange={(e) => {
+                      const nextTingkat = e.target.value;
+                      const keyMap = {
+                        'Tingkat Ula': 'ula',
+                        'Tingkat Wustho': 'wustho',
+                        'Tingkat Ulya': 'ulya',
+                        'Tingkat MI': 'mi',
+                        'Tingkat MHQ': 'mhq_juz',
+                      };
+                      const options = subKelasData?.[keyMap[nextTingkat]] || [];
+                      const firstKelas = options[0] || '';
+                      const waliList = getWaliKelasList();
+                      const matchWali = waliList.find((w) => w.kelas === firstKelas);
+                      setAddForm({
+                        ...addForm,
+                        Tingkat: nextTingkat,
+                        Kelas_Kategori: firstKelas,
+                        Wali_Kelas: matchWali?.nama || addForm.Wali_Kelas,
+                        Nomor_WA: matchWali?.wa ? normalizePhoneLocal08(matchWali.wa) : addForm.Nomor_WA,
+                      });
+                    }}
+                    className="w-full px-3 py-2 rounded-xl border border-gray-200 focus:border-[#075B45] outline-none bg-white font-medium"
+                  >
+                    <option value="Tingkat Ula">Tingkat Ula</option>
+                    <option value="Tingkat Wustho">Tingkat Wustho</option>
+                    <option value="Tingkat MI">Tingkat MI</option>
+                    <option value="Tingkat Ulya">Tingkat Ulya</option>
+                    <option value="Tingkat MHQ">Tingkat MHQ</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">Kelas / Kategori *</label>
+                  <select
+                    required
+                    value={addForm.Kelas_Kategori}
+                    onChange={(e) => {
+                      const selectedKelas = e.target.value;
+                      const waliList = getWaliKelasList();
+                      const matchWali = waliList.find((w) => w.kelas === selectedKelas);
+                      setAddForm({
+                        ...addForm,
+                        Kelas_Kategori: selectedKelas,
+                        Wali_Kelas: matchWali?.nama || addForm.Wali_Kelas,
+                        Nomor_WA: matchWali?.wa ? normalizePhoneLocal08(matchWali.wa) : addForm.Nomor_WA,
+                      });
+                    }}
+                    className="w-full px-3 py-2 rounded-xl border border-gray-200 focus:border-[#075B45] outline-none bg-white font-medium"
+                  >
+                    <option value="">-- Pilih Kelas --</option>
+                    {(subKelasData?.[
+                      {
+                        'Tingkat Ula': 'ula',
+                        'Tingkat Wustho': 'wustho',
+                        'Tingkat Ulya': 'ulya',
+                        'Tingkat MI': 'mi',
+                        'Tingkat MHQ': 'mhq_juz',
+                      }[addForm.Tingkat] || 'ula'
+                    ] || []).map((kls) => (
+                      <option key={kls} value={kls}>
+                        {kls}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">Cabang Lomba *</label>
+                  <select
+                    required
+                    value={addForm.Cabang_Lomba}
+                    onChange={(e) => setAddForm({ ...addForm, Cabang_Lomba: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl border border-gray-200 focus:border-[#075B45] outline-none bg-white font-medium"
+                  >
+                    <option value="">-- Pilih Cabang Lomba --</option>
+                    {Array.from(new Set(CABANG_LOMBA_LIST.map((c) => c.name))).map((name) => (
+                      <option key={name} value={name}>
+                        {name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">Detail Cabang / Kategori</label>
+                  <input
+                    type="text"
+                    value={addForm.Detail_Cabang}
+                    onChange={(e) => setAddForm({ ...addForm, Detail_Cabang: e.target.value })}
+                    placeholder="Contoh: Individu, Bahasa Indonesia (Duet), Regu 1"
+                    className="w-full px-3 py-2 rounded-xl border border-gray-200 focus:border-[#075B45] outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">Status Pendaftaran</label>
+                  <select
+                    value={addForm.Status}
+                    onChange={(e) => setAddForm({ ...addForm, Status: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl border border-gray-200 focus:border-[#075B45] outline-none bg-white font-medium"
+                  >
+                    <option value="Terverifikasi">Terverifikasi</option>
+                    <option value="Pending">Pending</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">Wali Kelas</label>
+                  <input
+                    type="text"
+                    value={addForm.Wali_Kelas}
+                    onChange={(e) => setAddForm({ ...addForm, Wali_Kelas: e.target.value })}
+                    placeholder="Nama Wali Kelas"
+                    className="w-full px-3 py-2 rounded-xl border border-gray-200 focus:border-[#075B45] outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">Nomor WA Wali Kelas</label>
+                  <input
+                    type="text"
+                    value={addForm.Nomor_WA}
+                    onChange={(e) => setAddForm({ ...addForm, Nomor_WA: e.target.value })}
+                    placeholder="08xxxxxxxxxx"
+                    className="w-full px-3 py-2 rounded-xl border border-gray-200 focus:border-[#075B45] outline-none"
+                  />
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-bold text-gray-700 mb-1">Catatan (Opsional)</label>
+                  <textarea
+                    rows={2}
+                    value={addForm.Catatan}
+                    onChange={(e) => setAddForm({ ...addForm, Catatan: e.target.value })}
+                    placeholder="Catatan tambahan..."
+                    className="w-full px-3 py-2 rounded-xl border border-gray-200 focus:border-[#075B45] outline-none resize-none"
+                  />
+                </div>
+              </div>
+
+              <div className="pt-3 border-t border-gray-100 flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  disabled={isSavingAdd}
+                  onClick={() => setIsAddModalOpen(false)}
+                  className="px-4 py-2 rounded-xl border border-gray-200 text-gray-600 hover:bg-gray-50 font-bold text-xs cursor-pointer"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSavingAdd}
+                  className="px-5 py-2 rounded-xl bg-[#075B45] hover:bg-[#054736] text-white font-bold text-xs shadow-sm flex items-center space-x-1.5 cursor-pointer disabled:opacity-60"
+                >
+                  <Save className={`w-4 h-4 text-white ${isSavingAdd ? 'animate-spin' : ''}`} />
+                  <span>{isSavingAdd ? 'Menyimpan...' : 'Simpan Pendaftar'}</span>
+                </button>
+              </div>
             </form>
           </div>
         </div>

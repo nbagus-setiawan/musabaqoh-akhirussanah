@@ -361,8 +361,9 @@ export const saveRegistration = async (formData) => {
     Tingkat: formData.tingkat || '',
     Kelas_Kategori: formData.kelasKategori || '',
     Cabang_Lomba: formData.cabangLomba || '',
+    Detail_Cabang: formData.detailCabang || '',
     Nomor_WA: normalizePhoneLocal08(formData.nomorWA || ''),
-    Status: 'Pending',
+    Status: formData.status || 'Pending',
     Catatan: formData.catatan || ''
   };
 
@@ -370,14 +371,18 @@ export const saveRegistration = async (formData) => {
     {
       action: 'register',
       ...newEntry,
+      Kelas_Diniyah: newEntry.Kelas_Kategori,
       Nomor_WA: toSheetPlainTextPhone(newEntry.Nomor_WA)
     },
     { includeAdminPin: false, requireSuccess: true }
   );
 
-  if (Array.isArray(res?.ids) && res.ids[0]) {
+  if (res?.id) {
+    newEntry.ID_Pendaftaran = res.id;
+  } else if (Array.isArray(res?.ids) && res.ids[0]) {
     newEntry.ID_Pendaftaran = res.ids[0];
   }
+  newEntry.skipped = Boolean(res?.skipped);
 
   memoryStore.registrations = [newEntry, ...currentList];
   notifyDataChanged('registrations', newEntry);
