@@ -596,7 +596,7 @@ function verifyAdminPin_(pinInput) {
  * 3. LOMBA BEREGU (Syarhil Qur'an, CCM, Cerdas Cermat, Kreasi Nadzom, Nadzom):
  *    Seluruh anggota dalam satu regu/tim yang sama MENDAPATKAN NOMOR PESERTA YANG SAMA PERSIS.
  */
-function undiNomorUrutOtomatis(optStartNumber, optCategory, optDigits) {
+function undiNomorUrutOtomatis(optStartNumber, optCategory, optDigits, optOnlyEmpty) {
   const sheet = getSheetByName(SHEET_PENDAFTARAN);
   const rows = sheet.getDataRange().getValues();
   if (rows.length <= 1) {
@@ -628,6 +628,7 @@ function undiNomorUrutOtomatis(optStartNumber, optCategory, optDigits) {
   if (isNaN(digits) || digits < 1) digits = 3;
   if (digits > 8) digits = 8;
 
+  const onlyEmpty = optOnlyEmpty === true || optOnlyEmpty === 'true';
   const targetCategory = String(optCategory || 'ALL').trim();
   const isAllCategories = !targetCategory || targetCategory.toUpperCase() === 'ALL';
 
@@ -726,15 +727,33 @@ function undiNomorUrutOtomatis(optStartNumber, optCategory, optDigits) {
     }
   }
 
-  if (units.length === 0) {
-    try { SpreadsheetApp.getActiveSpreadsheet().toast('Tidak ada peserta Terverifikasi yang sesuai untuk diundi.', 'Informasi', 5); } catch (e) {}
+  let unitsToDraw = units;
+  if (onlyEmpty) {
+    unitsToDraw = [];
+    units.forEach(unit => {
+      let hasExisting = false;
+      unit.rows.forEach(rIdx => {
+        const existingNo = String(rows[rIdx - 1][colIndexNoUrut] || '').trim();
+        if (existingNo && !isNaN(existingNo) && Number(existingNo) > 0) {
+          preservedUsedNumbers[String(Number(existingNo))] = true;
+          hasExisting = true;
+        }
+      });
+      if (!hasExisting) {
+        unitsToDraw.push(unit);
+      }
+    });
+  }
+
+  if (unitsToDraw.length === 0) {
+    try { SpreadsheetApp.getActiveSpreadsheet().toast('Semua peserta Terverifikasi yang sesuai sudah memiliki nomor peserta.', 'Informasi', 5); } catch (e) {}
     return 0;
   }
 
-  // Buat pool nomor peserta unik global melewati nomor yang masih terpakai di cabang lain
+  // Buat pool nomor peserta unik global melewati nomor yang masih terpakai di cabang lain / yang dipertahankan
   const numbersPool = [];
   let candidate = startNumber;
-  while (numbersPool.length < units.length) {
+  while (numbersPool.length < unitsToDraw.length) {
     if (!preservedUsedNumbers[String(candidate)]) {
       numbersPool.push(candidate);
     }
@@ -755,7 +774,7 @@ function undiNomorUrutOtomatis(optStartNumber, optCategory, optDigits) {
   noUrutRange.setHorizontalAlignment('center');
 
   let totalRowsAssigned = 0;
-  units.forEach((unit, idx) => {
+  unitsToDraw.forEach((unit, idx) => {
     const rawNum = numbersPool[idx];
     const nomorUndian3Digit = String(rawNum).padStart(digits, '0');
     unit.rows.forEach(rIdx => {
@@ -766,9 +785,9 @@ function undiNomorUrutOtomatis(optStartNumber, optCategory, optDigits) {
 
   noUrutRange.setValues(noUrutValues);
 
-  const pesanSukses = 'Pengundian selesai! Total ' + units.length + ' nomor peserta unik (' + totalRowsAssigned + ' baris santri Terverifikasi).';
+  const pesanSukses = 'Pengundian selesai! Total ' + unitsToDraw.length + ' nomor peserta unik (' + totalRowsAssigned + ' baris santri Terverifikasi).';
   try { SpreadsheetApp.getActiveSpreadsheet().toast(pesanSukses, 'Sukses', 5); } catch (e) {}
-  return units.length;
+  return unitsToDraw.length;
 }
 
 /**
@@ -1545,11 +1564,14 @@ function doPost(e) {
       const startNum = contents.startNumber ? parseInt(contents.startNumber, 10) : 1;
       const category = contents.category ? String(contents.category).trim() : 'ALL';
       const digitsParam = contents.digits ? parseInt(contents.digits, 10) : 3;
-      const count = undiNomorUrutOtomatis(startNum, category, digitsParam);
+      const onlyEmptyParam = contents.onlyEmpty === true || contents.onlyEmpty === 'true';
+      const count = undiNomorUrutOtomatis(startNum, category, digitsParam, onlyEmptyParam);
       return jsonResponse({
         status: 'success',
         countAssigned: count,
-        message: 'Pengundian nomor peserta selesai (' + count + ' undian unik, tanpa duplikat di seluruh cabang).'
+        message: count > 0
+          ? 'Pengundian nomor peserta selesai (' + count + ' undian unik, tanpa duplikat di seluruh cabang).'
+          : 'Semua peserta Terverifikasi pada target tersebut sudah memiliki nomor peserta.'
       });
     }
 

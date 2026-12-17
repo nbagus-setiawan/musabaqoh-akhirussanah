@@ -735,7 +735,7 @@ export const deleteRegistration = async (idPendaftaran, rowMeta = {}) => {
 /**
  * Undi Nomor Peserta Seluruh / Per Cabang Santri di Google Sheets
  */
-export const generateRandomQueueNumbers = async (category = 'ALL', startNumber = 1, digits = 3) => {
+export const generateRandomQueueNumbers = async (category = 'ALL', startNumber = 1, digits = 3, onlyEmpty = true) => {
   const gasUrl = getStoredGasUrl();
   if (!gasUrl) {
     return { success: false, message: 'URL Google Apps Script belum dikonfigurasi.' };
@@ -748,7 +748,8 @@ export const generateRandomQueueNumbers = async (category = 'ALL', startNumber =
         action: 'undi_nomor',
         category: category || 'ALL',
         startNumber: Number(startNumber) || 1,
-        digits: Math.min(8, Math.max(1, Number(digits) || 1))
+        digits: Math.min(8, Math.max(1, Number(digits) || 1)),
+        onlyEmpty: Boolean(onlyEmpty)
       },
       { includeAdminPin: true, requireSuccess: true }
     );

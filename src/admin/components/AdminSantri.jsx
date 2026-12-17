@@ -531,8 +531,7 @@ export default function AdminSantri({
       return;
     }
 
-    const existingNums = registrations.map(r => Number(r.Nomor_Urut)).filter(n => !isNaN(n) && n > 0);
-    const defaultStart = 1;
+    const emptyNumCount = verifiedList.filter(r => !r.Nomor_Urut || !String(r.Nomor_Urut).trim() || Number(r.Nomor_Urut) <= 0).length;
 
     const { value: formValues } = await Swal.fire({
       title: 'Undi Nomor Peserta',
@@ -541,6 +540,14 @@ export default function AdminSantri({
           <p style="margin-bottom: 12px; color: #334155;">
             Pengundian acak untuk santri berstatus <strong>Terverifikasi</strong>.
           </p>
+          <label style="display: block; font-weight: 600; margin-bottom: 4px; color: #1e293b;">
+            Mode Pengundian:
+          </label>
+          <select id="swal-only-empty" style="width: 100%; box-sizing: border-box; padding: 9px 12px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 12.5px; background-color: #fff; margin-bottom: 10px;">
+            <option value="true" selected>Hanya yang belum punya nomor (${emptyNumCount} baris kosong) — nomor lama tetap</option>
+            <option value="false">Undi ulang semua (${verifiedList.length} terverifikasi) — acak ulang nomor lama</option>
+          </select>
+
           <label style="display: block; font-weight: 600; margin-bottom: 4px; color: #1e293b;">
             Nomor Peserta Dimulai Dari:
           </label>
@@ -595,12 +602,13 @@ export default function AdminSantri({
         const start = document.getElementById('swal-start-num').value.trim();
         const cat = document.getElementById('swal-category').value;
         const digits = parseInt(document.getElementById('swal-digits').value, 10) || 1;
+        const onlyEmpty = document.getElementById('swal-only-empty').value === 'true';
         const numVal = parseInt(start, 10);
         if (isNaN(numVal) || numVal < 1) {
           Swal.showValidationMessage('Nomor awal harus berupa angka valid minimal 1!');
           return false;
         }
-        return { startNumber: numVal, category: cat, digits };
+        return { startNumber: numVal, category: cat, digits, onlyEmpty };
       }
     });
 
@@ -615,7 +623,7 @@ export default function AdminSantri({
           }
         });
 
-        const result = await generateRandomQueueNumbers(formValues.category, formValues.startNumber, formValues.digits);
+        const result = await generateRandomQueueNumbers(formValues.category, formValues.startNumber, formValues.digits, formValues.onlyEmpty);
         if (!result || !result.success) {
           throw new Error(result?.message || 'Gagal mengundi nomor peserta di Google Sheets.');
         }
@@ -633,9 +641,11 @@ export default function AdminSantri({
         } catch (e) {}
 
         Swal.fire({
-          icon: 'success',
-          title: 'Pengundian Selesai!',
-          text: `Berhasil mengundi nomor peserta untuk ${result.countAssigned} santri terverifikasi (dimulai dari nomor ${String(formValues.startNumber).padStart(formValues.digits || 1, '0')}).`,
+          icon: result.countAssigned > 0 ? 'success' : 'info',
+          title: result.countAssigned > 0 ? 'Pengundian Selesai!' : 'Tidak Ada yang Perlu Diundi',
+          text: result.countAssigned > 0
+            ? `Berhasil mengundi nomor peserta untuk ${result.countAssigned} peserta terverifikasi (nomor lama tetap dipertahankan).`
+            : 'Semua peserta terverifikasi pada target yang dipilih sudah memiliki nomor peserta.',
           confirmButtonColor: '#065f46',
           confirmButtonText: 'Alhamdulillah',
           showConfirmButton: true,
