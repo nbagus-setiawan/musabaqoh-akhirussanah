@@ -184,7 +184,7 @@ export function prepareOrderedEntries(targetSantri, selectedCabang = 'ALL') {
           const bahasaMatch = (it.Catatan || it.kategoriDetail || it.detailCabang || '').match(/bahasa\s*[a-z]+/i);
           const bahasaKey = bahasaMatch ? bahasaMatch[0].toLowerCase() : '';
           const duetBaseKey = noUrut && noUrut !== '-'
-            ? `${kelas}___no_${noUrut}___${bahasaKey}`
+            ? `${kelas}___no_${noUrut}`
             : `${kelas}___${bahasaKey}___${it.Timestamp || 'duet'}`;
           let duetSeq = duetSeqMap.get(duetBaseKey) || 0;
           let duetKey = `${duetBaseKey}___${duetSeq}`;
