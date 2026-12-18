@@ -384,14 +384,16 @@ export const saveRegistration = async (formData) => {
   }
   newEntry.skipped = Boolean(res?.skipped);
 
-  memoryStore.registrations = [newEntry, ...currentList];
-  notifyDataChanged('registrations', newEntry);
+  if (!newEntry.skipped) {
+    memoryStore.registrations = [newEntry, ...currentList];
+    notifyDataChanged('registrations', newEntry);
 
-  addActivityLog(
-    'Pendaftaran Santri Baru',
-    `Santri ${formData.namaSantri} didaftarkan oleh ${formData.waliKelas} (${formData.tingkat} - ${formData.cabangLomba})`,
-    'registration'
-  );
+    addActivityLog(
+      'Pendaftaran Santri Baru',
+      `Santri ${formData.namaSantri} didaftarkan oleh ${formData.waliKelas} (${formData.tingkat} - ${formData.cabangLomba})`,
+      'registration'
+    );
+  }
 
   return newEntry;
 };
