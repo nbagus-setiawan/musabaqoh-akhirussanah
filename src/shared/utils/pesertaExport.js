@@ -183,7 +183,9 @@ export function prepareOrderedEntries(targetSantri, selectedCabang = 'ALL') {
           const kelas = (it.Kelas_Kategori || it.Kelas_Diniyah || it.Tingkat || '-').trim();
           const bahasaMatch = (it.Catatan || it.kategoriDetail || it.detailCabang || '').match(/bahasa\s*[a-z]+/i);
           const bahasaKey = bahasaMatch ? bahasaMatch[0].toLowerCase() : '';
-          const duetBaseKey = `${kelas}___${bahasaKey}___${it.Timestamp || 'duet'}`;
+          const duetBaseKey = noUrut && noUrut !== '-'
+            ? `${kelas}___no_${noUrut}___${bahasaKey}`
+            : `${kelas}___${bahasaKey}___${it.Timestamp || 'duet'}`;
           let duetSeq = duetSeqMap.get(duetBaseKey) || 0;
           let duetKey = `${duetBaseKey}___${duetSeq}`;
           if (duetMap.has(duetKey) && duetMap.get(duetKey).members.length >= 2) {
@@ -272,29 +274,29 @@ export function prepareOrderedEntries(targetSantri, selectedCabang = 'ALL') {
   return { finalOrderedEntries, perKelas };
 }
 
+function formatCabangExportLabel(cabang = '') {
+  const c = String(cabang || '').trim();
+  if (/^mhq\b/i.test(c)) return 'MHQ';
+  return c || '-';
+}
+
 function formatEntryRow(entry, no, perKelas) {
+  const cabangLabel = formatCabangExportLabel(entry.Cabang_Lomba);
+
   if (entry.isRegu) {
+    const isKreasi = /kreasi\s*nadzom/i.test(entry.Cabang_Lomba || '');
     const memberListText = entry.members.map((m, mIdx) => {
       const cleanName = (m.Nama_Lengkap || '').trim();
-      let roleSuffix = '';
-      if (/syarhil/i.test(entry.Cabang_Lomba)) {
-        const cat = String(m.Catatan || m.label || '');
-        if (/pensyarah/i.test(cat)) roleSuffix = ' (Pensyarah)';
-        else if (/tilawah/i.test(cat)) roleSuffix = ' (Tilawah)';
-        else if (/terjemah/i.test(cat)) roleSuffix = ' (Terjemah)';
-      } else if (entry.isDuet || /duet/i.test(m.Catatan || m.kategoriDetail || '')) {
-        const cat = String(m.Catatan || m.label || '');
-        const s1 = /santri\s*1/i.test(cat);
-        const s2 = /santri\s*2/i.test(cat);
-        roleSuffix = s1 ? ' (Duet 1)' : s2 ? ' (Duet 2)' : ' (Duet)';
+      if (isKreasi && entry.members.length === 1) {
+        return cleanName;
       }
-      return `${mIdx + 1}. ${cleanName}${roleSuffix}`;
+      return `${mIdx + 1}. ${cleanName}`;
     }).join('\n');
 
     return [
       String(no),
       entry.Nomor_Urut ? String(entry.Nomor_Urut) : '-',
-      perKelas ? (entry.Cabang_Lomba || '-') : (entry.Kelas || '-'),
+      perKelas ? cabangLabel : (entry.Kelas || '-'),
       memberListText || '-'
     ];
   }
@@ -303,14 +305,14 @@ function formatEntryRow(entry, no, perKelas) {
   if (/pidato|mc/i.test(entry.Cabang_Lomba || '') && /(\s*&\s*|\s+DAN\s+)/i.test(displayName)) {
     const parts = displayName.split(/\s*(?:&|\bDAN\b)\s*/i).map(p => p.trim()).filter(Boolean);
     if (parts.length === 2) {
-      displayName = `1. ${parts[0]} (Duet 1)\n2. ${parts[1]} (Duet 2)`;
+      displayName = `1. ${parts[0]}\n2. ${parts[1]}`;
     }
   }
 
   return [
     String(no),
     entry.Nomor_Urut ? String(entry.Nomor_Urut) : '-',
-    perKelas ? (entry.Cabang_Lomba || '-') : (entry.Kelas_Kategori || entry.Tingkat || '-'),
+    perKelas ? cabangLabel : (entry.Kelas_Kategori || entry.Tingkat || '-'),
     displayName
   ];
 }
