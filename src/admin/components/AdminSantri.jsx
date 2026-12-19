@@ -26,7 +26,8 @@ import {
   Sparkles,
   RefreshCw,
   UserCheck,
-  UserPlus
+  UserPlus,
+  CreditCard
 } from 'lucide-react';
 import { 
   updateStatus, 
@@ -49,6 +50,10 @@ import {
   sanitizeFilePart,
   triggerBlobDownload
 } from '../../shared/utils/pesertaExport';
+import {
+  buildKartuPesertaList,
+  generateKartuPesertaPdf
+} from '../../shared/utils/kartuPesertaExport';
 import { buildWaUrl, normalizePhoneLocal08 } from '../../shared/utils/phone';
 import { escapeHtml } from '../../shared/utils/sanitize';
 import BulkWhatsAppDialog from './BulkWhatsAppDialog';
@@ -84,6 +89,79 @@ export default function AdminSantri({
   const [downloadCabang, setDownloadCabang] = useState('ALL');
   const [downloadWali, setDownloadWali] = useState('ALL');
   const [isDownloading, setIsDownloading] = useState(false);
+
+  // Modal Cetak Kartu ID Peserta (Horizontal 86 x 54 mm)
+  const [isCardModalOpen, setIsCardModalOpen] = useState(false);
+  const [cardTingkat, setCardTingkat] = useState('ALL');
+  const [cardCabang, setCardCabang] = useState('ALL');
+  const [cardKelas, setCardKelas] = useState('ALL');
+  const [isGeneratingCards, setIsGeneratingCards] = useState(false);
+
+  const cardPreviewList = useMemo(() => {
+    return buildKartuPesertaList(registrations, {
+      filterTingkat: cardTingkat,
+      filterCabang: cardCabang,
+      filterKelas: cardKelas
+    });
+  }, [registrations, cardTingkat, cardCabang, cardKelas]);
+
+  const cardAvailableKelas = useMemo(() => {
+    const setKls = new Set();
+    (registrations || []).forEach((r) => {
+      if (String(r.Status || '').trim() !== 'Terverifikasi') return;
+      const no = String(r.Nomor_Urut || '').trim();
+      if (!no || isNaN(Number(no)) || Number(no) <= 0) return;
+      if (cardTingkat !== 'ALL') {
+        const t = String(r.Tingkat || '').toLowerCase();
+        const f = cardTingkat.toLowerCase();
+        if (f.includes('ula') && !t.includes('ula')) return;
+        if (f.includes('wustho') && !t.includes('wustho')) return;
+        if (f.includes('ulya') && !t.includes('ulya')) return;
+        if (f.includes('mhq') && !t.includes('mhq')) return;
+        if ((f === 'mi' || f.includes('tingkat mi')) && !(t === 'mi' || t.includes('tingkat mi'))) return;
+      }
+      const kls = String(r.Kelas_Diniyah || r.Kelas_Kategori || '').trim();
+      if (kls) setKls.add(kls);
+    });
+    return Array.from(setKls).sort((a, b) => a.localeCompare(b, 'id'));
+  }, [registrations, cardTingkat]);
+
+  const handleDownloadKartuPdf = async () => {
+    if (!cardPreviewList.length) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'Tidak Ada Kartu',
+        text: 'Tidak ada peserta Terverifikasi yang sudah memiliki nomor peserta pada filter ini.',
+        confirmButtonColor: '#065f46'
+      });
+      return;
+    }
+    try {
+      setIsGeneratingCards(true);
+      const tPart = cardTingkat === 'ALL' ? 'Semua_Tingkat' : sanitizeFilePart(cardTingkat);
+      const cPart = cardCabang === 'ALL' ? 'Semua_Cabang' : sanitizeFilePart(cardCabang);
+      const kPart = cardKelas === 'ALL' ? '' : `_${sanitizeFilePart(cardKelas)}`;
+      await generateKartuPesertaPdf(cardPreviewList, {
+        fileName: `Kartu_Peserta_${tPart}_${cPart}${kPart}.pdf`
+      });
+      Swal.fire({
+        icon: 'success',
+        title: 'Kartu ID Siap Cetak!',
+        text: `${cardPreviewList.length} kartu peserta (${Math.ceil(cardPreviewList.length / 8)} halaman A4) berhasil diunduh.`,
+        timer: 2500,
+        showConfirmButton: false
+      });
+    } catch (err) {
+      Swal.fire({
+        icon: 'error',
+        title: 'Gagal Membuat Kartu PDF',
+        text: err?.message || 'Terjadi kesalahan saat menyusun PDF kartu peserta.',
+        confirmButtonColor: '#065f46'
+      });
+    } finally {
+      setIsGeneratingCards(false);
+    }
+  };
 
   // Modal Kirim WhatsApp Massal
   const [isBulkWaOpen, setIsBulkWaOpen] = useState(false);
@@ -1637,8 +1715,8 @@ export default function AdminSantri({
           </div>
         </div>
 
-        {/* Toolbar Aksi (Tambah, WA Massal, Undi, Unduh PDF) - 1 Baris Rapi di HP */}
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        {/* Toolbar Aksi (Tambah, WA Massal, Undi, Unduh PDF, Kartu ID) */}
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 shrink-0">
           <button
             type="button"
             onClick={handleOpenAddModal}
@@ -1677,6 +1755,16 @@ export default function AdminSantri({
           >
             <FileText className="w-3.5 h-3.5 text-rose-600" aria-hidden="true" />
             <span>PDF</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setIsCardModalOpen(true)}
+            className="px-3 py-1.5 sm:py-2 rounded-xl bg-amber-600 hover:bg-amber-700 active:scale-95 text-white font-bold text-xs shadow-2xs flex items-center justify-center space-x-1.5 transition-all cursor-pointer whitespace-nowrap"
+            title="Preview dan cetak Kartu ID Peserta (86x54mm)"
+          >
+            <CreditCard className="w-3.5 h-3.5 text-white shrink-0" aria-hidden="true" />
+            <span>Kartu ID</span>
           </button>
         </div>
       </div>
@@ -3258,6 +3346,194 @@ export default function AdminSantri({
             >
               <X className="w-4 h-4" />
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL PREVIEW & CETAK KARTU ID PESERTA (HORIZONTAL 86 x 54 mm) */}
+      {isCardModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3.5 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-150">
+          <div className="bg-white rounded-3xl w-full max-w-2xl shadow-2xl border border-slate-100 overflow-hidden flex flex-col max-h-[92vh]">
+            <div className="bg-[#075B45] bg-gradient-to-r from-[#075B45] to-[#0A785B] px-5 py-4 flex items-center justify-between text-white shrink-0">
+              <div className="flex items-center space-x-2.5">
+                <CreditCard className="w-5 h-5 text-white shrink-0" />
+                <div>
+                  <h3 className="font-bold text-base leading-tight">Cetak Kartu ID Peserta</h3>
+                  <p className="text-[11px] text-emerald-100">Horizontal 86 × 54 mm • 8 kartu per lembar A4 • 1 kartu per santri</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => !isGeneratingCards && setIsCardModalOpen(false)}
+                className="p-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white transition-colors cursor-pointer"
+                title="Tutup"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-5 overflow-y-auto space-y-4">
+              {/* Filter Cetak */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">Tingkat</label>
+                  <select
+                    value={cardTingkat}
+                    onChange={(e) => {
+                      setCardTingkat(e.target.value);
+                      setCardKelas('ALL');
+                    }}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-[#075B45] outline-none bg-white font-semibold text-slate-800"
+                  >
+                    <option value="ALL">Semua Tingkat</option>
+                    <option value="Tingkat Ula">Tingkat Ula</option>
+                    <option value="Tingkat Wustho">Tingkat Wustho</option>
+                    <option value="Tingkat MI">Tingkat MI</option>
+                    <option value="Tingkat Ulya">Tingkat Ulya</option>
+                    <option value="Tingkat MHQ">Tingkat MHQ</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">Cabang Lomba</label>
+                  <select
+                    value={cardCabang}
+                    onChange={(e) => setCardCabang(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-[#075B45] outline-none bg-white font-semibold text-slate-800"
+                  >
+                    <option value="ALL">Semua Cabang</option>
+                    {Array.from(new Set(CABANG_LOMBA_LIST.map((c) => c.name))).map((name) => (
+                      <option key={name} value={name}>
+                        {name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">Kelas</label>
+                  <select
+                    value={cardKelas}
+                    onChange={(e) => setCardKelas(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-[#075B45] outline-none bg-white font-semibold text-slate-800"
+                  >
+                    <option value="ALL">Semua Kelas</option>
+                    {cardAvailableKelas.map((kls) => (
+                      <option key={kls} value={kls}>
+                        {kls}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              {/* Info Ringkas */}
+              <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs">
+                <span className="font-semibold text-emerald-900">
+                  Siap cetak: <strong>{cardPreviewList.length}</strong> kartu ({Math.ceil(cardPreviewList.length / 8)} halaman A4)
+                </span>
+                <span className="text-[11px] text-emerald-700">
+                  Duet / Syarhil / CCM otomatis 1 kartu per santri (nomor sama)
+                </span>
+              </div>
+
+              {/* Live Preview Kartu (Sampel pertama dari filter) */}
+              <div>
+                <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2">
+                  Preview Desain Kartu ({cardPreviewList.length > 0 ? 'Sampel Data Pertama' : 'Contoh'})
+                </div>
+                {(() => {
+                  const sample = cardPreviewList[0] || {
+                    nama: 'AHMAD FAUZI',
+                    cabang: 'MQK',
+                    kelas: 'Imrithi A Putra',
+                    tingkat: 'Wustho',
+                    noPeserta: '0194'
+                  };
+                  return (
+                    <div className="bg-slate-100 p-3 sm:p-4 rounded-2xl border border-slate-200 flex justify-center">
+                      <div className="w-full max-w-[440px] aspect-[86/54] bg-white border-2 border-[#075B45] flex flex-col justify-between overflow-hidden shadow-md">
+                        {/* KOP Resmi */}
+                        <div className="px-2 pt-1.5 pb-1 border-b border-[#075B45]">
+                          <img
+                            src="/kop-resmi.jpg"
+                            alt="KOP Resmi Musabaqoh Akhirussanah"
+                            className="w-full h-auto object-contain block"
+                          />
+                        </div>
+
+                        {/* Bar Judul */}
+                        <div className="mx-2 mt-1 bg-[#075B45] text-white text-center font-extrabold tracking-wide text-[11px] sm:text-xs py-1">
+                          KARTU TANDA PESERTA
+                        </div>
+
+                        {/* Body: Kiri Biodata Titik Dua, Kanan Kotak No Peserta */}
+                        <div className="flex-1 px-2.5 py-1.5 flex items-stretch gap-2.5 min-h-0">
+                          <div className="flex-1 flex flex-col justify-between py-0.5 text-[11px] sm:text-xs font-bold min-w-0">
+                            <div className="flex items-baseline">
+                              <span className="w-16 shrink-0 text-[#075B45]">NAMA</span>
+                              <span className="w-3 shrink-0 text-[#075B45]">:</span>
+                              <span className="text-slate-900 truncate">{sample.nama}</span>
+                            </div>
+                            <div className="flex items-baseline">
+                              <span className="w-16 shrink-0 text-[#075B45]">CABANG</span>
+                              <span className="w-3 shrink-0 text-[#075B45]">:</span>
+                              <span className="text-slate-900 truncate">{sample.cabang}</span>
+                            </div>
+                            <div className="flex items-baseline">
+                              <span className="w-16 shrink-0 text-[#075B45]">KELAS</span>
+                              <span className="w-3 shrink-0 text-[#075B45]">:</span>
+                              <span className="text-slate-900 truncate">{sample.kelas}</span>
+                            </div>
+                            <div className="flex items-baseline">
+                              <span className="w-16 shrink-0 text-[#075B45]">TINGKAT</span>
+                              <span className="w-3 shrink-0 text-[#075B45]">:</span>
+                              <span className="text-slate-900 truncate">{sample.tingkat}</span>
+                            </div>
+                          </div>
+
+                          <div className="w-28 sm:w-32 shrink-0 border-2 border-[#075B45] flex flex-col">
+                            <div className="bg-[#075B45] text-white text-center text-[10px] font-extrabold py-0.5 tracking-wide">
+                              NO. PESERTA
+                            </div>
+                            <div className="flex-1 flex items-center justify-center bg-white">
+                              <span className="text-2xl sm:text-3xl font-black text-[#075B45] tracking-tight">
+                                {sample.noPeserta}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Footer */}
+                        <div className="bg-[#075B45] text-white text-center font-bold text-[9px] sm:text-[10px] py-1 tracking-wide">
+                          MUSABAQOH AKHIRUSSANAH 1447 H / 2026 M • YPPS AL-FALAH PUTAK
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()}
+              </div>
+            </div>
+
+            <div className="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2 shrink-0">
+              <button
+                type="button"
+                disabled={isGeneratingCards}
+                onClick={() => setIsCardModalOpen(false)}
+                className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 font-bold text-xs cursor-pointer"
+              >
+                Tutup
+              </button>
+              <button
+                type="button"
+                disabled={isGeneratingCards || cardPreviewList.length === 0}
+                onClick={handleDownloadKartuPdf}
+                className="px-5 py-2 rounded-xl bg-[#075B45] hover:bg-[#054736] text-white font-bold text-xs shadow-sm flex items-center space-x-1.5 cursor-pointer disabled:opacity-50"
+              >
+                <Download className={`w-4 h-4 text-white ${isGeneratingCards ? 'animate-bounce' : ''}`} />
+                <span>{isGeneratingCards ? 'Menyusun PDF...' : `Unduh PDF (${cardPreviewList.length} Kartu)`}</span>
+              </button>
+            </div>
           </div>
         </div>
       )}
